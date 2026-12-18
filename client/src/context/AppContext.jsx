@@ -106,7 +106,7 @@ const checkAuth = useCallback(async () => {
       setAdminInfo(null);
       setFacultyInfo(null); // <--- Clear faculty info
       toast.success("Logged out");
-      navigate("/");
+      navigate("/portal");
     }
   };
 

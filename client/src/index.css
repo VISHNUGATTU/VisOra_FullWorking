@@ -3,10 +3,62 @@
 @tailwind components;
 @tailwind utilities;
 
-
-*{
-  font-family: "Outfit",sans-serif;
+* {
+  font-family: "Outfit", sans-serif;
 }
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 .no-scrollbar::-webkit-scrollbar {
-    display: none;
+  display: none;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+:where(a:any-link, button, input, select, textarea):focus-visible {
+  outline: 2px solid #0F4C81;
+  outline-offset: 2px;
+}
+
+/* Native <dialog> modal scroll containment */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Accessible tab underline indicator (non-color indicator + forced-colors safe) */
+.visora-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid #0F4C81;
+}
+
+/* Opt-in ambient ping animation */
+@media (prefers-reduced-motion: no-preference) {
+  .visora-ping {
+    animation: ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
 }

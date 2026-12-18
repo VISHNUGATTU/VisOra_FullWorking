@@ -32,7 +32,7 @@ const AdminSettings = () => {
       await axios.post("/api/admin/logout");
       setAdminInfo(null);
       toast.success("Logged out successfully");
-      navigate("/");
+      navigate("/portal");
     } catch (err) {
       toast.error("Logout failed");
     }

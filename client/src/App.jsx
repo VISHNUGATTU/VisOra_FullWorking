@@ -4,7 +4,8 @@ import { Toaster } from "react-hot-toast";
 import { useAppContext } from "./context/AppContext";
 import axios from "axios";
 
-// Auth & Navbars
+// Auth, Marketing & Navbars
+import MarketingHome from "./pages/MarketingHome";
 import Login from "./components/Login";
 import AdminNavbar from "./components/navbars/adminNavbar";
 import StudentNavbar from "./components/navbars/studentNavbar";
@@ -70,11 +71,11 @@ const ProtectedRoute = ({ children, role }) => {
   }
 
   if (!user.token) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/portal" replace />;
   }
 
   if (role && user.role !== role) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/portal" replace />;
   }
 
   return children;
@@ -87,7 +88,9 @@ function App() {
     <>
       <Toaster position="top-center" />
       <Routes>
-        <Route path="/" element={<Login />} />
+        <Route path="/" element={<MarketingHome />} />
+        <Route path="/portal" element={<Login />} />
+        <Route path="/login" element={<Login />} />
 
         {/* ADMIN ROUTES */}
         <Route path="/admin/*" element={

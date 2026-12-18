@@ -23,7 +23,7 @@ const FacultySettings = () => {
       await axios.post("/api/faculty/logout");
       setFacultyInfo(null);
       toast.success("Logged out successfully");
-      navigate("/");
+      navigate("/portal");
     } catch (err) {
       toast.error("Logout failed");
     }

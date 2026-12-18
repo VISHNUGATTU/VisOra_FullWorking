@@ -58,7 +58,7 @@ class ErrorBoundary extends React.Component {
                 onClick={this.handleGoHome}
                 className="flex-1 py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm rounded-xl transition flex items-center justify-center gap-2"
               >
-                <Home size={16} /> Return to Login
+                <Home size={16} /> Return to Home
               </button>
             </div>
           </div>
