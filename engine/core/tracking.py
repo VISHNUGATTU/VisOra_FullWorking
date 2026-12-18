@@ -1,3 +1,4 @@
+import time
 import cv2
 import numpy as np
 from typing import List, Dict, Tuple, Optional
@@ -26,12 +27,15 @@ class Tracklet:
             "name": "Unknown"
         }
         self.embedding: Optional[np.ndarray] = None
+        self.embedding_sum: Optional[np.ndarray] = None
+        self.embedding_weight_sum: float = 0.0
         self.best_sharpness: float = 0.0
         self.total_frames_seen: int = 1
         self.confirmed: bool = False
 
         # Phase 3: rPPG & Sensor Fusion Buffers
         self.rppg_buffer: List[np.ndarray] = []
+        self.rppg_timestamps: List[float] = []
         self.max_rppg_buffer: int = 50
         self.liveness: Dict = {
             "is_live": False,
@@ -73,13 +77,22 @@ class Tracklet:
         if roi is not None:
             mean_rgb = rppg_detector.compute_roi_mean_rgb(roi)
             self.rppg_buffer.append(mean_rgb)
+            self.rppg_timestamps.append(time.time())
             if len(self.rppg_buffer) > self.max_rppg_buffer:
                 self.rppg_buffer.pop(0)
+                self.rppg_timestamps.pop(0)
 
-        # Run pulse analysis once sufficient frames are buffered
-        if len(self.rppg_buffer) >= 20:
+        # Run pulse analysis once sufficient frames are buffered using real measured FPS
+        if len(self.rppg_buffer) >= rppg_detector.min_buffer_size:
             buffer_arr = np.array(self.rppg_buffer, dtype=np.float32)
-            self.liveness = rppg_detector.analyze_pulse(buffer_arr)
+            effective_fps = None
+            if len(self.rppg_timestamps) >= 2:
+                span = self.rppg_timestamps[-1] - self.rppg_timestamps[0]
+                if span > 0.25:
+                    measured_fps = (len(self.rppg_timestamps) - 1) / span
+                    # Clamp to realistic camera range [5, 60] FPS
+                    effective_fps = float(np.clip(measured_fps, 5.0, 60.0))
+            self.liveness = rppg_detector.analyze_pulse(buffer_arr, effective_fps=effective_fps)
 
         # Multi-sensor fusion
         fusion_res = sensor_fusion_engine.fuse(
@@ -87,7 +100,7 @@ class Tracklet:
             rppg_liveness=self.liveness,
             telemetry=telemetry
         )
-        self.fusion = fusion_res.dict()
+        self.fusion = fusion_res.model_dump() if hasattr(fusion_res, "model_dump") else fusion_res.dict()
 
     @staticmethod
     def calculate_sharpness(face_crop: np.ndarray) -> float:
@@ -274,9 +287,23 @@ class OpticalFaceTracker:
                 emb = None
 
         if emb is not None:
-            track.embedding = emb
+            # Quality-weighted multi-frame embedding centroid fusion for stable ArcFace recognition
+            weight = max(1.0, float(sharpness))
+            if track.embedding_sum is None:
+                track.embedding_sum = emb.astype(np.float32) * weight
+                track.embedding_weight_sum = weight
+            else:
+                track.embedding_sum = track.embedding_sum + (emb.astype(np.float32) * weight)
+                track.embedding_weight_sum += weight
+
+            fused_emb = track.embedding_sum / max(1e-6, track.embedding_weight_sum)
+            fused_norm = np.linalg.norm(fused_emb)
+            if fused_norm > 0:
+                fused_emb = (fused_emb / fused_norm).astype(np.float32)
+
+            track.embedding = fused_emb
             match_res = vector_store.search_face(
-                query_embedding=emb,
+                query_embedding=fused_emb,
                 top_k=1,
                 filter_criteria=filter_criteria
             )

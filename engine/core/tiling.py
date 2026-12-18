@@ -74,10 +74,32 @@ class AdaptiveTiler:
             return 0.0
         return intersection / union
 
+    @staticmethod
+    def compute_iomin(box1: List[float], box2: List[float]) -> float:
+        """Calculates Intersection-over-Minimum-Area (containment ratio) to suppress nested seam ghosts."""
+        x1 = max(box1[0], box2[0])
+        y1 = max(box1[1], box2[1])
+        x2 = min(box1[2], box2[2])
+        y2 = min(box1[3], box2[3])
+
+        intersection = max(0.0, x2 - x1) * max(0.0, y2 - y1)
+        area1 = max(0.0, box1[2] - box1[0]) * max(0.0, box1[3] - box1[1])
+        area2 = max(0.0, box2[2] - box2[0]) * max(0.0, box2[3] - box2[1])
+        min_area = min(area1, area2)
+        if min_area <= 0.0:
+            return 0.0
+        return intersection / min_area
+
     @classmethod
-    def merge_detections(cls, detections: List[Dict], iou_threshold: float = 0.45) -> List[Dict]:
+    def merge_detections(
+        cls,
+        detections: List[Dict],
+        iou_threshold: float = 0.45,
+        iomin_threshold: float = 0.75
+    ) -> List[Dict]:
         """
-        Non-Maximum Suppression (NMS) across tile seams to merge duplicate face detections.
+        Non-Maximum Suppression (NMS) + Containment Suppression across tile seams
+        to merge duplicate and partially clipped face detections.
         Prioritizes detections with higher confidence scores.
         """
         if not detections:
@@ -94,7 +116,8 @@ class AdaptiveTiler:
             remaining = []
             for d in sorted_dets:
                 iou = cls.compute_iou(best["bbox"], d["bbox"])
-                if iou < iou_threshold:
+                iomin = cls.compute_iomin(best["bbox"], d["bbox"])
+                if iou < iou_threshold and iomin < iomin_threshold:
                     remaining.append(d)
             sorted_dets = remaining
 

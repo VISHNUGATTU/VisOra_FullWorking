@@ -170,6 +170,7 @@ class AuditSession:
                         "max_similarity": ident.get("similarity", 0.0),
                         "heart_rate_bpm": liveness.get("heart_rate_bpm", 0.0),
                         "liveness_score": liveness.get("liveness_score", 0.0),
+                        "liveness_status": liveness.get("status", "BUFFERING"),
                         "fused_confidence": fusion.get("fused_confidence", 0.0),
                         "security_verdict": fusion.get("security_verdict", "INITIALIZING"),
                         "is_live": liveness.get("is_live", False),
@@ -191,6 +192,7 @@ class AuditSession:
                     if liveness.get("heart_rate_bpm", 0.0) > 0:
                         rec["heart_rate_bpm"] = liveness.get("heart_rate_bpm")
                     rec["liveness_score"] = max(rec["liveness_score"], liveness.get("liveness_score", 0.0))
+                    rec["liveness_status"] = liveness.get("status", rec.get("liveness_status", "BUFFERING"))
                     rec["fused_confidence"] = max(rec["fused_confidence"], fusion.get("fused_confidence", 0.0))
                     rec["security_verdict"] = fusion.get("security_verdict", rec["security_verdict"])
                     rec["is_live"] = rec["is_live"] or liveness.get("is_live", False)
@@ -249,8 +251,10 @@ class AuditSession:
             dwell = round(s["last_seen_epoch"] - s["first_seen_epoch"], 1)
             time_since_last_seen = current_epoch - s["last_seen_epoch"]
 
-            # Spoof check
-            if "REJECTED" in s.get("security_verdict", "") or not s.get("is_live", True):
+            # Spoof check: do not falsely reject legitimate students while rPPG is still buffering
+            liveness_status = s.get("liveness_status", "BUFFERING")
+            verdict = s.get("security_verdict", "")
+            if "REJECTED" in verdict or (liveness_status != "BUFFERING" and not s.get("is_live", False)):
                 s["attendance_status"] = "REJECTED_SPOOF"
                 flagged_spoofs.append(s)
                 continue
@@ -263,13 +267,16 @@ class AuditSession:
                     transient_rejects.append(s)
                     continue
 
-            # If qualified on presence and biometric authorization
-            if s.get("frame_count", 1) >= min_frames_threshold and s.get("authorized", False):
+            # Qualified on minimum observed frames and biometric authorization (or valid buffering match)
+            if s.get("frame_count", 1) >= min_frames_threshold and (
+                s.get("authorized", False) or liveness_status == "BUFFERING"
+            ):
                 s["attendance_status"] = "VERIFIED_PRESENT"
                 present_students.append(s)
             else:
-                # Borderline fallback
-                present_students.append(s)
+                s["attendance_status"] = "REJECTED_TRANSIENT"
+                s["rejection_reason"] = f"Observed frames ({s.get('frame_count', 1)}) below minimum ({min_frames_threshold})"
+                transient_rejects.append(s)
 
         return {
             "session_id": self.session_id,
@@ -364,11 +371,11 @@ class SessionManager:
     def get(self, session_id: str) -> Optional[AuditSession]:
         return self.sessions.get(session_id)
 
-    def close(self, session_id: str) -> Optional[Dict[str, Any]]:
+    def close(self, session_id: str, min_frames_threshold: int = 3) -> Optional[Dict[str, Any]]:
         session = self.sessions.pop(session_id, None)
         if session:
             session.state = "CONSOLIDATED"
-            summary = session.get_summary()
+            summary = session.get_summary(min_frames_threshold=min_frames_threshold)
             self.consolidated_history[session_id] = summary
             return summary
         return self.consolidated_history.get(session_id)

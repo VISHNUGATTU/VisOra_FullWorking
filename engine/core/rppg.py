@@ -62,12 +62,12 @@ class RPPGLivenessDetector:
     def compute_roi_mean_rgb(roi_bgr: np.ndarray) -> np.ndarray:
         """
         Averages RGB values across skin pixels inside the ROI.
-        Uses skin-color filtering in HSV space to discard non-skin pixels.
+        Uses YCrCb skin-color segmentation (lighting & skin-tone invariant) to discard non-skin pixels.
         """
-        hsv = cv2.cvtColor(roi_bgr, cv2.COLOR_BGR2HSV)
-        lower_skin1 = np.array([0, 20, 50], dtype=np.uint8)
-        upper_skin1 = np.array([25, 255, 255], dtype=np.uint8)
-        mask = cv2.inRange(hsv, lower_skin1, upper_skin1)
+        ycrcb = cv2.cvtColor(roi_bgr, cv2.COLOR_BGR2YCrCb)
+        lower_skin = np.array([0, 133, 77], dtype=np.uint8)
+        upper_skin = np.array([255, 173, 127], dtype=np.uint8)
+        mask = cv2.inRange(ycrcb, lower_skin, upper_skin)
 
         skin_pixels = roi_bgr[mask > 0]
         if len(skin_pixels) > 50:
@@ -111,16 +111,17 @@ class RPPGLivenessDetector:
         alpha = std_x / std_y
         bvp_raw = x_s - alpha * y_s
 
-        # 3. Butterworth Bandpass Filter (Cardiac band: 0.75 Hz to 2.50 Hz)
+        # 3. Linear Detrend + Butterworth Bandpass Filter (Cardiac band: 0.75 Hz to 2.67 Hz)
+        bvp_detrended = signal.detrend(bvp_raw, type="linear")
         nyq = 0.5 * fps
-        low = max(0.01, self.min_freq / nyq)
-        high = min(0.99, self.max_freq / nyq)
+        low = max(0.01, self.min_freq / nyq) if nyq > 0 else 0.01
+        high = min(0.99, self.max_freq / nyq) if nyq > 0 else 0.99
 
-        if low >= high:
-            bvp_filtered = bvp_raw - np.mean(bvp_raw)
+        if low >= high or N <= 15 or nyq <= self.min_freq:
+            bvp_filtered = bvp_detrended - np.mean(bvp_detrended)
         else:
             b_filt, a_filt = signal.butter(2, [low, high], btype='bandpass')
-            bvp_filtered = signal.filtfilt(b_filt, a_filt, bvp_raw)
+            bvp_filtered = signal.filtfilt(b_filt, a_filt, bvp_detrended)
 
         bvp_var = float(np.var(bvp_filtered))
 

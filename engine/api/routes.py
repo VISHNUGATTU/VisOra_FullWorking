@@ -273,29 +273,22 @@ async def identify_faces_upload(
 
 @router.post("/verify", response_model=VerifyResponse)
 def verify_face(payload: VerifyPayload):
-    """1:1 Verification between an input face and a specific enrolled student."""
+    """True 1:1 Verification between an input face and a specific enrolled student."""
     try:
         img_bgr = _load_image_from_payload(payload.image_url, payload.image_base64)
         emb, _, _ = pipeline.extract_enrollment_embedding(img_bgr)
 
         threshold = payload.threshold or config.COSINE_THRESHOLD
-        search_res = vector_store.search_face(query_embedding=emb, top_k=1, threshold=threshold)
-
-        is_match = False
-        if search_res["identified"]:
-            if payload.student_id and search_res["student_id"] == payload.student_id:
-                is_match = True
-            elif payload.rollno and search_res["rollno"] == payload.rollno.strip().upper():
-                is_match = True
-
-        return VerifyResponse(
-            verified=is_match,
-            similarity=search_res["similarity"],
-            threshold=threshold,
-            student_id=search_res.get("student_id") if is_match else None,
-            rollno=search_res.get("rollno") if is_match else None,
-            name=search_res.get("name") if is_match else None
+        verify_res = vector_store.verify_student(
+            query_embedding=emb,
+            student_id=payload.student_id,
+            rollno=payload.rollno,
+            threshold=threshold
         )
+
+        return VerifyResponse(**verify_res)
+    except ValueError as ve:
+        raise HTTPException(status_code=422, detail=str(ve))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Verification failed: {str(e)}")
 
@@ -477,7 +470,7 @@ def force_session_reactivation(session_id: str):
 @router.post("/audit/session/{session_id}/finalize", response_model=SessionSummaryResponse)
 def finalize_session(session_id: str, min_frames: int = 3):
     """Concludes the auditing session and returns final verified student attendance."""
-    summary = session_manager.close(session_id)
+    summary = session_manager.close(session_id, min_frames_threshold=min_frames)
     if not summary:
         raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found.")
     return summary

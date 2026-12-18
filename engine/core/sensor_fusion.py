@@ -1,6 +1,7 @@
 import numpy as np
 from typing import Dict, Optional, List, Tuple
 from pydantic import BaseModel
+from engine.core.config import config
 
 class SensorTelemetry(BaseModel):
     pir_motion_detected: bool = True
@@ -130,8 +131,9 @@ class MultiSensorFusionEngine:
         )
         fused_score = round(float(fused_score), 4)
 
-        # 4. Final authorization check
-        authorized = bool(fused_score >= self.min_fused_threshold and s_face >= 0.45)
+        # 4. Final authorization check (aligned with config.COSINE_THRESHOLD)
+        min_face_sim = config.COSINE_THRESHOLD
+        authorized = bool(fused_score >= self.min_fused_threshold and s_face >= min_face_sim)
         verdict = "AUTHORIZED_BIOMETRIC_IDENTITY" if authorized else "VERIFICATION_INSUFFICIENT"
 
         return FusionResult(
