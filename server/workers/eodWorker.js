@@ -36,9 +36,8 @@ export const runEODFinalization = async (customDate = null) => {
     classes: []
   };
 
-  const startOfDay = new Date(dateStr);
-  const endOfDay = new Date(dateStr);
-  endOfDay.setHours(23, 59, 59, 999);
+  const startOfDay = new Date(`${dateStr}T00:00:00.000Z`);
+  const endOfDay = new Date(`${dateStr}T23:59:59.999Z`);
 
   for (const schedule of schedules) {
     const classId = schedule._id;
@@ -128,9 +127,10 @@ export const runEODFinalization = async (customDate = null) => {
     });
 
     // Bulk update student cumulative records
+    const absentIdSet = new Set(absentStudentIds.map(id => id.toString()));
     const classWeight = schedule.type === "Lab" ? 2 : 1;
     const bulkOps = students.map(std => {
-      const isAbsent = absentStudentIds.includes(std._id);
+      const isAbsent = absentIdSet.has(std._id.toString());
       let records = std.attendanceRecord ? JSON.parse(JSON.stringify(std.attendanceRecord)) : [];
       let subIdx = records.findIndex(r => r.subject === subject);
       let subRec = subIdx !== -1 ? records[subIdx] : { subject, totalClasses: 0, presentClasses: 0, percentage: 0 };
@@ -237,7 +237,7 @@ export const initEODWorker = () => {
         console.error("[!] [EODWorker] Error during automatic EOD finalization:", err.message);
       }
     }
-  }, 60000);
+  }, 60000).unref();
 };
 
 export default { runEODFinalization, initEODWorker };

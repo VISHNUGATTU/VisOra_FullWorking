@@ -20,4 +20,6 @@ dist/
 dist-ssr/
 *.log
 
+# Local Media
+VisOra_video.mp4
 

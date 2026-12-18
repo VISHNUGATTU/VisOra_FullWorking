@@ -12,7 +12,7 @@ export const studentAuth = async (req, res, next) => {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    if (decoded.role !== "STUDENT") {
+    if (String(decoded.role || "").toUpperCase() !== "STUDENT") {
       return res.status(403).json({ success: false, message: "Access Denied: Students only" });
     }
 
@@ -36,8 +36,12 @@ export const studentAuth = async (req, res, next) => {
     next();
   } catch (error) {
     console.error("Student Auth Error:", error.message);
-    // Clear cookie if token is corrupted/expired
-    res.clearCookie("token");
+    // Clear cookie with matching production attributes if token is corrupted/expired
+    res.clearCookie("token", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
+    });
     return res.status(401).json({ success: false, message: "Session expired" });
   }
 };

@@ -17,6 +17,33 @@ class NeuralService {
   }
 
   /**
+   * Internal fetch wrapper with AbortController timeout and safe JSON parsing
+   * (prevents hangs on Render cold starts or crashes on 502 HTML responses).
+   */
+  async _requestJson(path, options = {}, timeoutMs = 25000) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(`${this.baseUrl}${path}`, {
+        ...options,
+        signal: controller.signal,
+      });
+      const text = await response.text();
+      let data = {};
+      if (text) {
+        try {
+          data = JSON.parse(text);
+        } catch {
+          data = { detail: text.slice(0, 200) };
+        }
+      }
+      return { ok: response.ok, status: response.status, data };
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  /**
    * Pings the Python Neural Engine to check service status & FAISS vector count.
    */
   async checkHealth() {
@@ -72,14 +99,13 @@ class NeuralService {
         image_url: imageUrl
       };
 
-      const response = await fetch(`${this.baseUrl}/api/v1/enroll`, {
+      const { ok, data } = await this._requestJson("/api/v1/enroll", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
 
-      const data = await response.json();
-      if (!response.ok) {
+      if (!ok) {
         console.error(`[NeuralService] Enrollment failed for ${rollno}:`, data.detail || data);
         return { success: false, error: data.detail || "Enrollment rejected" };
       }
@@ -97,11 +123,10 @@ class NeuralService {
    */
   async removeStudent(studentId) {
     try {
-      const response = await fetch(`${this.baseUrl}/api/v1/remove/${studentId}`, {
+      const { ok, data } = await this._requestJson(`/api/v1/remove/${studentId}`, {
         method: "DELETE"
       });
-      const data = await response.json();
-      return { success: response.ok, data };
+      return { success: ok, data };
     } catch (err) {
       console.warn(`[NeuralService] Could not remove student vector ${studentId}:`, err.message);
       return { success: false, error: err.message };
@@ -121,18 +146,17 @@ class NeuralService {
         filter_year: year ? Number(year) : null
       };
 
-      const response = await fetch(`${this.baseUrl}/api/v1/identify`, {
+      const { ok, data } = await this._requestJson("/api/v1/identify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
 
-      if (!response.ok) {
-        const errData = await response.json();
-        return { success: false, error: errData.detail || "Identification failed" };
+      if (!ok) {
+        return { success: false, error: data.detail || "Identification failed" };
       }
 
-      return await response.json();
+      return data;
     } catch (err) {
       return { success: false, error: err.message };
     }
@@ -240,9 +264,8 @@ class NeuralService {
       if (subject) params.append("subject", subject);
       if (sessionId) params.append("session_id", sessionId);
 
-      const response = await fetch(`${this.baseUrl}/api/v1/audit/consolidated?${params.toString()}`);
-      const data = await response.json();
-      return { success: response.ok, data };
+      const { ok, data } = await this._requestJson(`/api/v1/audit/consolidated?${params.toString()}`);
+      return { success: ok, data };
     } catch (err) {
       return { success: false, error: err.message };
     }
