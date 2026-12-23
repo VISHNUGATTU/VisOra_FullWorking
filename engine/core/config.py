@@ -127,9 +127,10 @@ class Config:
     EMBEDDING_DIM: int = PROFILE.embedding_dim
     EXECUTION_PROVIDERS: List[str] = detect_execution_providers()
 
-    # ONNX Runtime CPU Threading Tuning (prevents oversubscription under FastAPI concurrency)
+    # ONNX Runtime CPU Threading Tuning (prevents CFS thrashing on low-vCPU cloud containers like Render)
     _CPU_CORES: int = os.cpu_count() or 4
-    ORT_INTRA_OP_THREADS: int = int(os.getenv("VISORA_ORT_INTRA_THREADS", str(max(2, min(4, _CPU_CORES // 2)))))
+    _DEFAULT_THREADS: int = 1 if os.getenv("RENDER") else max(2, min(4, _CPU_CORES // 2))
+    ORT_INTRA_OP_THREADS: int = int(os.getenv("VISORA_ORT_INTRA_THREADS", str(_DEFAULT_THREADS)))
     ORT_INTER_OP_THREADS: int = int(os.getenv("VISORA_ORT_INTER_THREADS", "1"))
 
     # Detection, Matching & Face Quality Thresholds

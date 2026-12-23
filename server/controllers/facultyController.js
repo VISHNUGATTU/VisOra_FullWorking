@@ -1362,7 +1362,14 @@ export const markNeuralAttendance = async (req, res) => {
 
 export const getNeuralEngineStatus = async (req, res) => {
   try {
-    const health = await neuralService.checkHealth();
+    let health = await neuralService.checkHealth();
+    // Self-heal ephemeral Render FAISS resets automatically from MongoDB persisted vectors
+    if (health.online && (health.vector_store?.total_enrolled || 0) === 0) {
+      const hyd = await neuralService.ensureIndexHydrated(Student);
+      if (hyd.hydrated > 0) {
+        health = await neuralService.checkHealth();
+      }
+    }
     return res.json({
       success: true,
       ...health

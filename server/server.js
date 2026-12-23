@@ -15,6 +15,8 @@ import logRouter from "./routes/logRoute.js";
 import reportRouter from "./routes/reportRoute.js";
 import notificationRouter from "./routes/notificationRoute.js";
 import { initEODWorker } from "./workers/eodWorker.js";
+import neuralService from "./services/neuralService.js";
+import Student from "./models/Student.js";
 
 // Load environment variables
 dotenv.config();
@@ -48,6 +50,8 @@ app.use((req, res, next) => {
     await connectDB();
     connectCloudinary();
     initEODWorker();
+    // Self-heal ephemeral cloud FAISS index on boot without blocking HTTP startup
+    neuralService.ensureIndexHydrated(Student).catch(() => {});
   } catch (initErr) {
     console.error("⚠️ Background service initialization warning:", initErr.message);
   }

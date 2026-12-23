@@ -32,6 +32,21 @@ class EnrollmentResponse(BaseModel):
     det_score: float
     bbox: List[float]
     quality: Optional[Dict[str, Any]] = None
+    embedding: Optional[List[float]] = None
+
+
+class VectorRecordPayload(BaseModel):
+    student_id: str
+    rollno: str
+    name: str
+    branch: Optional[str] = ""
+    year: Optional[int] = None
+    section: Optional[str] = ""
+    embedding: List[float]
+
+
+class HydrateVectorsPayload(BaseModel):
+    records: List[VectorRecordPayload]
 
 
 class BatchEnrollmentPayload(BaseModel):

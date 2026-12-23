@@ -34,6 +34,7 @@ from engine.api.schemas import (
     EnrollmentResponse,
     FusionEvaluatePayload,
     FusionEvaluateResponse,
+    HydrateVectorsPayload,
     IdentifiedFaceResult,
     IdentifyPayload,
     IdentifyResponse,
@@ -234,6 +235,7 @@ def enroll_student(payload: EnrollmentPayload):
             det_score=round(det_score, 4),
             bbox=bbox,
             quality=quality,
+            embedding=[round(float(x), 6) for x in emb.tolist()],
         )
     except ValueError as ve:
         raise HTTPException(status_code=422, detail=str(ve))
@@ -284,6 +286,43 @@ def enroll_students_batch(payload: BatchEnrollmentPayload):
         errors=errors,
         elapsed_ms=elapsed_ms,
     )
+
+
+@router.post("/enroll/vectors")
+def hydrate_precomputed_vectors(payload: HydrateVectorsPayload):
+    """
+    Ultra-fast FAISS hydration from precomputed 512D embeddings persisted in MongoDB.
+    Restores hundreds of student vectors in milliseconds after ephemeral cloud restarts (e.g. Render).
+    """
+    t0 = time.perf_counter()
+    ready = []
+    skipped = 0
+    for rec in payload.records:
+        if len(rec.embedding) != config.EMBEDDING_DIM:
+            skipped += 1
+            continue
+        ready.append({
+            "student_id": rec.student_id,
+            "rollno": rec.rollno,
+            "embedding": np.asarray(rec.embedding, dtype=np.float32),
+            "append_template": False,
+            "extra_meta": {
+                "name": rec.name,
+                "branch": rec.branch or "",
+                "year": rec.year,
+                "section": rec.section or "",
+                "enrolled_at": datetime.now(timezone.utc).isoformat(),
+            },
+        })
+
+    loaded = vector_store.add_batch(ready) if ready else 0
+    return {
+        "success": True,
+        "hydrated": loaded,
+        "skipped": skipped,
+        "total_enrolled": vector_store.get_stats()["total_enrolled"],
+        "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+    }
 
 
 @router.post("/enroll/upload", response_model=EnrollmentResponse)

@@ -66,6 +66,11 @@ const studentSchema = new mongoose.Schema(
     biometricEnrolledAt: {
       type: Date,
     },
+    faceEmbedding: {
+      type: [Number],
+      default: [],
+      select: false,
+    },
 
     attendanceSummary: {
       totalClasses: { type: Number, default: 0 },

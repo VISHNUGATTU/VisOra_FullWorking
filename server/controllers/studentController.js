@@ -193,27 +193,38 @@ export const addStudent = async (req, res) => {
       metadata: { rollno, branch, year }
     });
 
-    // 🧠 VisOra Neural Identity Engine: Enroll 512D ArcFace Vector into FAISS
+    // 🧠 VisOra Neural Identity Engine: Enroll 512D ArcFace Vector into FAISS & persist in MongoDB
+    let biometricSynced = false;
     if (imageUrl) {
-      neuralService.enrollStudent({
-        studentId: student._id,
-        rollno: student.rollno,
-        name: student.name,
-        branch: student.branch,
-        year: student.year,
-        section: student.section,
-        imageUrl: imageUrl
-      }).then(res => {
-        if (res && res.success) {
-          Student.findByIdAndUpdate(student._id, { biometricEnrolled: true, biometricEnrolledAt: new Date() }).exec();
+      try {
+        const enrollRes = await neuralService.enrollStudent({
+          studentId: student._id,
+          rollno: student.rollno,
+          name: student.name,
+          branch: student.branch,
+          year: student.year,
+          section: student.section,
+          imageUrl: imageUrl
+        });
+        if (enrollRes && enrollRes.success) {
+          biometricSynced = true;
+          const bioUpdate = { biometricEnrolled: true, biometricEnrolledAt: new Date() };
+          if (Array.isArray(enrollRes.data?.embedding) && enrollRes.data.embedding.length === 512) {
+            bioUpdate.faceEmbedding = enrollRes.data.embedding;
+          }
+          await Student.findByIdAndUpdate(student._id, { $set: bioUpdate });
         }
-      }).catch(err => console.warn("[NeuralEnroll] Background enrollment error:", err.message));
+      } catch (err) {
+        console.warn("[NeuralEnroll] Enrollment error:", err.message);
+      }
     }
-
 
     return res.status(201).json({
       success: true,
-      message: "Student added successfully",
+      message: biometricSynced
+        ? "Student added & 512D face vector enrolled in FAISS"
+        : "Student added successfully (biometric sync pending)",
+      biometricSynced,
       student: { name: student.name, rollno: student.rollno },
     });
 
@@ -327,25 +338,40 @@ export const updateStudentByRoll = async (req, res) => {
       metadata: { rollno: updatedStudent.rollno }
     });
 
-    // 🧠 VisOra Neural Engine: Re-enroll vector if image was updated
+    // 🧠 VisOra Neural Engine: Re-enroll vector & persist 512D embedding in MongoDB if image was updated
+    let biometricSynced = false;
     if (updateData.image) {
-      neuralService.enrollStudent({
-        studentId: updatedStudent._id,
-        rollno: updatedStudent.rollno,
-        name: updatedStudent.name,
-        branch: updatedStudent.branch,
-        year: updatedStudent.year,
-        section: updatedStudent.section,
-        imageUrl: updateData.image
-      }).then(res => {
-        if (res && res.success) {
-          Student.findByIdAndUpdate(updatedStudent._id, { biometricEnrolled: true, biometricEnrolledAt: new Date() }).exec();
+      try {
+        const enrollRes = await neuralService.enrollStudent({
+          studentId: updatedStudent._id,
+          rollno: updatedStudent.rollno,
+          name: updatedStudent.name,
+          branch: updatedStudent.branch,
+          year: updatedStudent.year,
+          section: updatedStudent.section,
+          imageUrl: updateData.image
+        });
+        if (enrollRes && enrollRes.success) {
+          biometricSynced = true;
+          const bioUpdate = { biometricEnrolled: true, biometricEnrolledAt: new Date() };
+          if (Array.isArray(enrollRes.data?.embedding) && enrollRes.data.embedding.length === 512) {
+            bioUpdate.faceEmbedding = enrollRes.data.embedding;
+          }
+          await Student.findByIdAndUpdate(updatedStudent._id, { $set: bioUpdate });
         }
-      }).catch(err => console.warn("[NeuralEnroll] Background re-enrollment error:", err.message));
+      } catch (err) {
+        console.warn("[NeuralEnroll] Re-enrollment error:", err.message);
+      }
     }
 
-
-    res.json({ success: true, message: "Student updated successfully", student: updatedStudent });
+    res.json({
+      success: true,
+      message: biometricSynced
+        ? "Student updated & 512D face vector enrolled in FAISS"
+        : "Student updated successfully",
+      biometricSynced,
+      student: updatedStudent
+    });
 
   } catch (error) {
     res.status(500).json({ success: false, message: "Internal Server Error" });

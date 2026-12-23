@@ -108,12 +108,12 @@ const UpdateStudent = () => {
           fd.set("image", imageFile);
       }
 
-      await axios.put(
+      const { data } = await axios.put(
         `/api/student/update/${student.rollno}`,
         fd
       );
 
-      toast.success("Student updated successfully");
+      toast.success(data?.message || "Student updated successfully");
       setStudent(null);
       setQuery("");
       setNewPassword("");

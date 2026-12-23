@@ -15,6 +15,7 @@ class NeuralService {
   constructor() {
     this.baseUrl = NEURAL_ENGINE_URL;
     this.apiKey = process.env.NEURAL_ENGINE_API_KEY || process.env.VISORA_ENGINE_API_KEY || "";
+    this._hydratingPromise = null;
   }
 
   /**
@@ -126,11 +127,15 @@ class NeuralService {
         append_template: Boolean(appendTemplate),
       };
 
-      const { ok, data } = await this._requestJson("/api/v1/enroll", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      const { ok, data } = await this._requestJson(
+        "/api/v1/enroll",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        },
+        55000
+      );
 
       if (!ok) {
         console.error(`[NeuralService] Enrollment failed for ${rollno}:`, data.detail || data);
@@ -177,6 +182,114 @@ class NeuralService {
     } catch (err) {
       return { success: false, error: err.message };
     }
+  }
+
+  /**
+   * Pushes precomputed 512D embeddings directly into FAISS in milliseconds (survives Render restarts).
+   */
+  async hydrateVectors(records = []) {
+    if (!records.length) return { success: true, hydrated: 0 };
+    try {
+      const { ok, data } = await this._requestJson(
+        "/api/v1/enroll/vectors",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ records }),
+        },
+        55000
+      );
+      return { success: ok, data };
+    } catch (err) {
+      console.warn("[NeuralService] Vector hydration error:", err.message);
+      return { success: false, error: err.message };
+    }
+  }
+
+  /**
+   * Self-healing FAISS auto-hydration: if the Neural Engine restarted on an ephemeral
+   * filesystem (e.g. Render) and reports 0 vectors, automatically reloads all saved 512D
+   * embeddings from MongoDB (plus enrolls any students with real uploaded Cloudinary photos).
+   */
+  async ensureIndexHydrated(StudentModel) {
+    if (this._hydratingPromise) return this._hydratingPromise;
+
+    this._hydratingPromise = (async () => {
+      try {
+        const health = await this.checkHealth();
+        if (!health.online) return { hydrated: 0, online: false };
+        if ((health.vector_store?.total_enrolled || 0) > 0) {
+          return { hydrated: 0, online: true, alreadyPopulated: true };
+        }
+
+        // 1. Fast-path: hydrate all students with persisted 512D vectors in MongoDB (< 10 ms)
+        const withEmbeddings = await StudentModel.find({
+          "faceEmbedding.511": { $exists: true },
+          isGraduated: { $ne: true },
+        })
+          .select("_id rollno name branch year section faceEmbedding")
+          .lean();
+
+        let hydratedCount = 0;
+        if (withEmbeddings.length > 0) {
+          const payload = withEmbeddings.map((s) => ({
+            student_id: String(s._id),
+            rollno: s.rollno,
+            name: s.name,
+            branch: s.branch || "",
+            year: s.year ? Number(s.year) : null,
+            section: s.section || "",
+            embedding: s.faceEmbedding,
+          }));
+          const res = await this.hydrateVectors(payload);
+          if (res.success) {
+            hydratedCount += Number(res.data?.hydrated || payload.length);
+            console.log(`[NeuralService] Auto-hydrated ${hydratedCount} persisted 512D vectors into FAISS.`);
+          }
+        }
+
+        // 2. Fallback: enroll real Cloudinary photos that haven't persisted faceEmbedding yet
+        const withRealPhotos = await StudentModel.find({
+          image: { $regex: /^https:\/\/res\.cloudinary\.com\/(?!visora-institutional)/ },
+          "faceEmbedding.511": { $exists: false },
+          isGraduated: { $ne: true },
+        })
+          .select("_id rollno name branch year section image")
+          .limit(25)
+          .lean();
+
+        for (const s of withRealPhotos) {
+          const r = await this.enrollStudent({
+            studentId: s._id,
+            rollno: s.rollno,
+            name: s.name,
+            branch: s.branch,
+            year: s.year,
+            section: s.section,
+            imageUrl: s.image,
+          });
+          if (r.success && Array.isArray(r.data?.embedding) && r.data.embedding.length === 512) {
+            hydratedCount++;
+            await StudentModel.findByIdAndUpdate(s._id, {
+              $set: {
+                biometricEnrolled: true,
+                biometricEnrolledAt: new Date(),
+                faceEmbedding: r.data.embedding,
+              },
+            });
+          }
+        }
+
+        return { hydrated: hydratedCount, online: true };
+      } catch (err) {
+        console.warn("[NeuralService] Auto-hydration skipped:", err.message);
+        return { hydrated: 0, error: err.message };
+      } finally {
+        this._hydratingPromise = null;
+      }
+    })();
+
+    return this._hydratingPromise;
   }
 
   /**
