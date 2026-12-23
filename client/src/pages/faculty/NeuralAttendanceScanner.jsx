@@ -40,10 +40,13 @@ const NeuralAttendanceScanner = () => {
   // Engine status
   const [engineHealth, setEngineHealth] = useState({ online: false, status: "checking" });
   const [checkingEngine, setCheckingEngine] = useState(false);
+  const [streamTransport, setStreamTransport] = useState("HTTP");
+  const [spoofsBlocked, setSpoofsBlocked] = useState(0);
 
   // Video & Stream
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
+  const wsRef = useRef(null);
   const [isCameraActive, setIsCameraActive] = useState(false);
   const [isAuditing, setIsAuditing] = useState(false);
   const [useAdaptiveTiling, setUseAdaptiveTiling] = useState(true);
@@ -118,6 +121,8 @@ const NeuralAttendanceScanner = () => {
           online: true,
           status: res.data.status,
           patent: res.data.patent,
+          model: res.data.model || "buffalo_s",
+          version: res.data.version || "3.0.0",
           vectorCount: res.data.vector_store?.total_enrolled || 0
         });
         return;
@@ -132,6 +137,8 @@ const NeuralAttendanceScanner = () => {
             online: true,
             status: "healthy",
             patent: directRes.data.patent,
+            model: directRes.data.model || "buffalo_s",
+            version: directRes.data.version || "3.0.0",
             vectorCount: directRes.data.vector_store?.total_enrolled || 0
           });
           return;
@@ -150,14 +157,24 @@ const NeuralAttendanceScanner = () => {
     const found = classes.find((c) => c._id === selectedClassId);
     setSelectedClass(found || null);
 
-    // Generate fresh session ID
+    // Generate fresh session ID and register full class context on the engine
     const newSession = `CLASS_${selectedClassId.slice(-6)}_${Date.now()}`;
     setSessionId(newSession);
     setVerifiedStudents(new Map());
     setTrackedFaces([]);
+    setSpoofsBlocked(0);
 
     if (found) {
       fetchClassStudents(found.branch, found.year, found.section || found.batch);
+      // Pre-create audit session with branch/year/section/subject so FAISS IDSelector & Deferred Consolidation work accurately
+      axios.post(`${NEURAL_ENGINE_URL}/api/v1/audit/session/create`, {
+        session_id: newSession,
+        subject: found.subject || "",
+        branch: found.branch || "",
+        year: found.year ? Number(found.year) : null,
+        section: found.section || found.batch || "",
+        min_presence_duration_seconds: minPresenceMin * 60
+      }).catch(() => {});
     }
   }, [selectedClassId, classes]);
 
@@ -204,13 +221,180 @@ const NeuralAttendanceScanner = () => {
     setTrackedFaces([]);
   };
 
-  /* ================= 4. STREAM AUDITOR LOOP ================= */
+  /* ================= 4. STREAM AUDITOR LOOP (WEBSOCKET + HTTP FALLBACK) ================= */
   useEffect(() => {
     let animationFrameId;
     let isProcessing = false;
+    let pendingWsResolver = null;
+    let ws = null;
+
+    const applyFrameResponse = (data, video, scale, t0) => {
+      if (!data || !data.success) return;
+      setFrameCount(data.frame_index);
+      setLastInferenceMs(Math.round(performance.now() - t0));
+      if (data.session_state) setSessionState(data.session_state);
+      if (data.reactivation_count !== undefined) setReactivationCount(data.reactivation_count);
+      if (data.randomized_trigger?.offset_minutes) setRandomOffsetMin(data.randomized_trigger.offset_minutes);
+
+      // Remap bounding boxes back to original video dimensions if scaled
+      let faces = data.tracked_faces || [];
+      if (scale !== 1.0) {
+        faces = faces.map((f) => {
+          if (f.bbox && f.bbox.length === 4) {
+            return {
+              ...f,
+              bbox: [
+                Math.round(f.bbox[0] / scale),
+                Math.round(f.bbox[1] / scale),
+                Math.round(f.bbox[2] / scale),
+                Math.round(f.bbox[3] / scale)
+              ]
+            };
+          }
+          return f;
+        });
+      }
+
+      setTrackedFaces(faces);
+
+      // Count spoof attempts blocked by Dual-Layer Anti-Spoofing (Passive PAD / rPPG / Thermal)
+      const spoofCount = faces.filter((f) => {
+        const liveness = f.liveness || {};
+        const fusion = f.fusion || {};
+        const pad = f.passive_pad || {};
+        return (
+          fusion.veto_triggered ||
+          liveness.status === "REJECTED_SPOOF_ATTACK" ||
+          pad.is_genuine === false
+        );
+      }).length;
+      if (spoofCount > 0) {
+        setSpoofsBlocked((prev) => prev + spoofCount);
+      }
+
+      // Update verified student map ONLY for non-spoofed, genuine biometric identities
+      setVerifiedStudents((prevMap) => {
+        const nextMap = new Map(prevMap);
+        faces.forEach((f) => {
+          const ident = f.identity || {};
+          const fusion = f.fusion || {};
+          const liveness = f.liveness || {};
+          const pad = f.passive_pad || {};
+
+          const isBlocked =
+            fusion.veto_triggered ||
+            liveness.status === "REJECTED_SPOOF_ATTACK" ||
+            pad.is_genuine === false;
+
+          if (ident.identified && ident.rollno && !isBlocked) {
+            const roll = ident.rollno.toUpperCase();
+            const existing = nextMap.get(roll) || {};
+            nextMap.set(roll, {
+              student_id: ident.student_id,
+              rollno: roll,
+              name: ident.name || "Student",
+              branch: ident.branch,
+              section: ident.section,
+              firstSeen: existing.firstSeen || new Date().toLocaleTimeString(),
+              framesSeen: (existing.framesSeen || 0) + 1,
+              similarity: Math.max(existing.similarity || 0, ident.similarity || 0),
+              heartRate: liveness.heart_rate_bpm || existing.heartRate || 72,
+              livenessScore: liveness.liveness_score || existing.livenessScore || 0.9,
+              padScore: pad.pad_score ?? existing.padScore ?? 0.85,
+              authorized: fusion.authorized ?? true
+            });
+          }
+        });
+        return nextMap;
+      });
+
+      drawHUD(canvasRef.current, video, faces);
+    };
+
+    // Open persistent WebSocket stream when auditing starts for ultra-low latency
+    if (isAuditing && typeof WebSocket !== "undefined") {
+      try {
+        const wsBase = NEURAL_ENGINE_URL.replace(/^http/, "ws");
+        ws = new WebSocket(`${wsBase}/api/v1/ws/audit/${encodeURIComponent(sessionId)}`);
+        wsRef.current = ws;
+
+        ws.onopen = () => {
+          setStreamTransport("WS Binary");
+          ws.send(JSON.stringify({
+            type: "config",
+            subject: selectedClass?.subject || "",
+            branch: selectedClass?.branch || "",
+            year: selectedClass?.year ? Number(selectedClass.year) : null,
+            section: selectedClass?.section || selectedClass?.batch || "",
+            use_adaptive_tiling: useAdaptiveTiling,
+            telemetry: {
+              pir_motion_detected: true,
+              pir_intensity: 1.0,
+              thermal_surface_temp: Number(simulatedThermal),
+              thermal_ambient_temp: 24.0,
+              device_id: "CLIENT_CAM_01"
+            }
+          }));
+        };
+
+        ws.onmessage = (event) => {
+          try {
+            const parsed = JSON.parse(event.data);
+            if (parsed.type === "config_ack" || parsed.type === "pong") return;
+            if (pendingWsResolver) {
+              const resolve = pendingWsResolver;
+              pendingWsResolver = null;
+              resolve(parsed);
+            }
+          } catch {
+            // ignore malformed frame ack
+          }
+        };
+
+        ws.onclose = () => {
+          setStreamTransport("HTTP");
+          if (pendingWsResolver) {
+            const resolve = pendingWsResolver;
+            pendingWsResolver = null;
+            resolve(null);
+          }
+        };
+
+        ws.onerror = () => {
+          setStreamTransport("HTTP");
+        };
+      } catch {
+        setStreamTransport("HTTP");
+      }
+    }
+
+    const sendBinaryBlobOverWs = (blob) =>
+      new Promise((resolve) => {
+        if (!ws || ws.readyState !== WebSocket.OPEN || !blob) {
+          resolve(null);
+          return;
+        }
+        const timer = setTimeout(() => {
+          if (pendingWsResolver === resolve) pendingWsResolver = null;
+          resolve(null);
+        }, 4000);
+        pendingWsResolver = (resp) => {
+          clearTimeout(timer);
+          resolve(resp);
+        };
+        ws.send(blob);
+      });
+
+    const canvasToJpegBlob = (canvas, quality = 0.72) =>
+      new Promise((resolve) => {
+        if (canvas.toBlob) {
+          canvas.toBlob((b) => resolve(b), "image/jpeg", quality);
+        } else {
+          resolve(null);
+        }
+      });
 
     const streamLoop = async () => {
-      // 1. Pause audit when browser tab is inactive / minimized to save CPU & Render egress
       if (typeof document !== "undefined" && document.hidden) {
         setTimeout(() => {
           animationFrameId = requestAnimationFrame(streamLoop);
@@ -235,104 +419,56 @@ const NeuralAttendanceScanner = () => {
       try {
         const vw = video.videoWidth || 640;
         const vh = video.videoHeight || 480;
-
-        // Adaptive frame scaling: Cap width at 720 for optimal network throughput (~25KB/frame)
         const maxDim = 720;
         const scale = vw > maxDim ? maxDim / vw : 1.0;
         const sendW = Math.round(vw * scale);
         const sendH = Math.round(vh * scale);
 
-        // Capture frame to temporary canvas
         const tempCanvas = document.createElement("canvas");
         tempCanvas.width = sendW;
         tempCanvas.height = sendH;
         const ctx = tempCanvas.getContext("2d");
         ctx.drawImage(video, 0, 0, sendW, sendH);
-        const imageBase64 = tempCanvas.toDataURL("image/jpeg", 0.65);
 
-        // Send frame to Python Neural Engine via Fast HTTP
-        const res = await axios.post(`${NEURAL_ENGINE_URL}/api/v1/audit/frame`, {
-          session_id: sessionId,
-          image_base64: imageBase64,
-          force_detection: false,
-          use_adaptive_tiling: useAdaptiveTiling,
-          telemetry: {
-            pir_motion_detected: true,
-            pir_intensity: 1.0,
-            thermal_surface_temp: Number(simulatedThermal),
-            thermal_ambient_temp: 24.0,
-            device_id: "CLIENT_CAM_01"
+        let responseData = null;
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          // Raw Binary JPEG over WebSocket (33% smaller & zero Base64 encode/decode overhead!)
+          const jpegBlob = await canvasToJpegBlob(tempCanvas, 0.72);
+          if (jpegBlob) {
+            responseData = await sendBinaryBlobOverWs(jpegBlob);
           }
-        });
-
-        if (res.data.success) {
-          setFrameCount(res.data.frame_index);
-          setLastInferenceMs(Math.round(performance.now() - t0));
-          if (res.data.session_state) setSessionState(res.data.session_state);
-          if (res.data.reactivation_count !== undefined) setReactivationCount(res.data.reactivation_count);
-          if (res.data.randomized_trigger?.offset_minutes) setRandomOffsetMin(res.data.randomized_trigger.offset_minutes);
-
-          // Remap bounding boxes back to original video dimensions if scaled
-          let faces = res.data.tracked_faces || [];
-          if (scale !== 1.0) {
-            faces = faces.map((f) => {
-              if (f.bbox && f.bbox.length === 4) {
-                return {
-                  ...f,
-                  bbox: [
-                    Math.round(f.bbox[0] / scale),
-                    Math.round(f.bbox[1] / scale),
-                    Math.round(f.bbox[2] / scale),
-                    Math.round(f.bbox[3] / scale)
-                  ]
-                };
-              }
-              return f;
-            });
-          }
-
-          setTrackedFaces(faces);
-
-          // Update verified student map
-          setVerifiedStudents((prevMap) => {
-            const nextMap = new Map(prevMap);
-            faces.forEach((f) => {
-              const ident = f.identity || {};
-              const fusion = f.fusion || {};
-              const liveness = f.liveness || {};
-
-              if (ident.identified && ident.rollno) {
-                const roll = ident.rollno.toUpperCase();
-                const existing = nextMap.get(roll) || {};
-                nextMap.set(roll, {
-                  student_id: ident.student_id,
-                  rollno: roll,
-                  name: ident.name || "Student",
-                  branch: ident.branch,
-                  section: ident.section,
-                  firstSeen: existing.firstSeen || new Date().toLocaleTimeString(),
-                  framesSeen: (existing.framesSeen || 0) + 1,
-                  similarity: Math.max(existing.similarity || 0, ident.similarity || 0),
-                  heartRate: liveness.heart_rate_bpm || existing.heartRate || 72,
-                  livenessScore: liveness.liveness_score || existing.livenessScore || 0.9,
-                  authorized: fusion.authorized ?? true
-                });
-              }
-            });
-            return nextMap;
-          });
-
-          // Draw HUD
-          drawHUD(canvasRef.current, video, faces);
         }
+        if (!responseData) {
+          const imageBase64 = tempCanvas.toDataURL("image/jpeg", 0.68);
+          const res = await axios.post(`${NEURAL_ENGINE_URL}/api/v1/audit/frame`, {
+            session_id: sessionId,
+            image_base64: imageBase64,
+            force_detection: false,
+            use_adaptive_tiling: useAdaptiveTiling,
+            subject: selectedClass?.subject || undefined,
+            branch: selectedClass?.branch || undefined,
+            year: selectedClass?.year ? Number(selectedClass.year) : undefined,
+            section: selectedClass?.section || selectedClass?.batch || undefined,
+            telemetry: {
+              pir_motion_detected: true,
+              pir_intensity: 1.0,
+              thermal_surface_temp: Number(simulatedThermal),
+              thermal_ambient_temp: 24.0,
+              device_id: "CLIENT_CAM_01"
+            }
+          });
+          responseData = res.data;
+        }
+
+        applyFrameResponse(responseData, video, scale, t0);
       } catch (err) {
-        // Graceful handling of network skip
+        // Graceful handling of transient frame drop
       } finally {
         isProcessing = false;
-        // Schedule next sample with adaptive debounce ~130ms (approx 7-8 audited FPS on client)
+        const delayMs = ws && ws.readyState === WebSocket.OPEN ? 65 : 130;
         setTimeout(() => {
           animationFrameId = requestAnimationFrame(streamLoop);
-        }, 130);
+        }, delayMs);
       }
     };
 
@@ -351,8 +487,17 @@ const NeuralAttendanceScanner = () => {
     return () => {
       cancelAnimationFrame(animationFrameId);
       document.removeEventListener("visibilitychange", handleVisibility);
+      if (ws) {
+        try {
+          ws.close();
+        } catch {
+          // ignore close errors
+        }
+      }
+      wsRef.current = null;
+      setStreamTransport("HTTP");
     };
-  }, [isAuditing, sessionId, useAdaptiveTiling, simulatedThermal]);
+  }, [isAuditing, sessionId, useAdaptiveTiling, simulatedThermal, selectedClass]);
 
   /* ================= 5. CANVAS BIOMETRIC HUD RENDERER ================= */
   const drawHUD = (canvas, video, faces) => {
@@ -372,11 +517,14 @@ const NeuralAttendanceScanner = () => {
 
       const ident = face.identity || {};
       const liveness = face.liveness || {};
+      const pad = face.passive_pad || {};
+      const quality = face.quality || {};
       const fusion = face.fusion || {};
 
       const isIdentified = ident.identified;
       const isLive = liveness.is_live;
-      const isSpoof = liveness.status === "REJECTED_SPOOF_ATTACK" || fusion.veto_triggered;
+      const isPassiveSpoof = pad.is_genuine === false || fusion.security_verdict === "REJECTED_PASSIVE_SPOOF";
+      const isSpoof = isPassiveSpoof || liveness.status === "REJECTED_SPOOF_ATTACK" || fusion.veto_triggered;
 
       // Color coding:
       // - Spoof / Veto: Red (#ef4444)
@@ -443,15 +591,22 @@ const NeuralAttendanceScanner = () => {
 
       let subColor = "#fcd34d"; // amber text
       let subText = "Unenrolled in FAISS (No Vector)";
-      if (isSpoof) {
+      if (isPassiveSpoof) {
         subColor = "#f87171";
-        subText = "⚠️ SPOOF DETECTED: NO CAPILLARY PULSE";
+        const attackLabel = pad.attack_type && pad.attack_type !== "NONE"
+          ? pad.attack_type.replace(/_/g, " ")
+          : (pad.flags || []).join(", ") || "SCREEN / PHOTO SPOOF";
+        subText = `⚠️ NEURAL PAD BLOCKED: ${attackLabel}`;
+      } else if (isSpoof) {
+        subColor = "#f87171";
+        subText = fusion.veto_reason || "⚠️ SPOOF DETECTED: NO CAPILLARY PULSE";
       } else if (isIdentified && isLive) {
         subColor = "#a7f3d0";
-        subText = `✅ VERIFIED ${Math.round((ident.similarity || 0.9) * 100)}% | ❤️ ${liveness.heart_rate_bpm || 74} BPM`;
+        subText = `✅ VERIFIED ${Math.round((ident.similarity || 0.9) * 100)}% | ❤️ ${liveness.heart_rate_bpm || 74} BPM | ${quality.grade || "OK"}`;
       } else if (isIdentified) {
         subColor = "#c7d2fe";
-        subText = `Pulse Buffering... (${Math.round((ident.similarity || 0.9) * 100)}% Match)`;
+        const lockTag = face.identity_locked ? "🔒" : "";
+        subText = `${lockTag} PAD ${Math.round((pad.pad_score ?? 0.85) * 100)}% • rPPG Buffering (${Math.round((ident.similarity || 0.9) * 100)}%)`;
       } else if (hasCandidate) {
         subColor = "#fed7aa"; // light orange
         subText = `Low Confidence: ${Math.round((ident.candidate_similarity || 0) * 100)}% (Threshold: 38%)`;
@@ -767,8 +922,16 @@ const NeuralAttendanceScanner = () => {
               </span>
             </div>
             <div className="flex items-center gap-4 text-xs font-mono text-slate-400">
+              <span className={`px-2 py-0.5 rounded-md border text-[10px] font-bold ${
+                streamTransport.startsWith("WS")
+                  ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                  : "bg-slate-800 text-slate-300 border-slate-700"
+              }`}>{streamTransport}</span>
               <span>Latency: <b className="text-indigo-400">{lastInferenceMs}ms</b></span>
               <span>Tracked: <b className="text-emerald-400">{trackedFaces.length}</b></span>
+              {spoofsBlocked > 0 && (
+                <span>Spoofs Blocked: <b className="text-rose-400">{spoofsBlocked}</b></span>
+              )}
             </div>
           </div>
 

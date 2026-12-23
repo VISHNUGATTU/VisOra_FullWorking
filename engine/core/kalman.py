@@ -1,121 +1,143 @@
+"""
+VisOra 7-State Bounding-Box Kalman Filter (v3.0).
+Tracks facial bounding boxes [cx, cy, area, aspect_ratio, vx, vy, vs] with:
+  - Numerically stable Joseph-form covariance updates
+  - Velocity damping during coasting frames to prevent box runaway
+  - Aspect-ratio clamping for human facial geometry
+  - Instance-scoped thread-safe track IDs
+"""
+
+import threading
+from typing import List, Optional
 import numpy as np
 
-class KalmanBoxTracker:
-    """
-    Kalman Filter for tracking bounding boxes in image space.
-    State vector: [x, y, s, r, dx, dy, ds]
-    where (x, y) is the bounding box center, s is scale (area = w * h),
-    r is aspect ratio (w / h), and dx, dy, ds are velocities.
-    """
 
+class KalmanBoxTracker:
+    """7-state constant-velocity Kalman Filter for smooth bounding-box state estimation."""
+
+    _global_lock = threading.Lock()
     count = 0
 
-    def __init__(self, bbox: list):
-        # State vector: [x, y, s, r, dx, dy, ds]^T (7x1)
+    def __init__(self, bbox: List[float], track_id: Optional[int] = None):
         self.dim_x = 7
         self.dim_z = 4
 
-        # State transition matrix F
+        # State transition matrix F: pos += vel
         self.F = np.eye(self.dim_x, dtype=np.float32)
-        for i in range(3):
-            self.F[i, i + 4] = 1.0  # Constant velocity model: pos += vel * dt
+        self.F[0, 4] = 1.0
+        self.F[1, 5] = 1.0
+        self.F[2, 6] = 1.0
 
-        # Measurement function H (we observe x, y, s, r)
+        # Measurement matrix H: observe [cx, cy, s, r]
         self.H = np.zeros((self.dim_z, self.dim_x), dtype=np.float32)
         for i in range(self.dim_z):
             self.H[i, i] = 1.0
 
-        # Measurement uncertainty R
-        self.R = np.eye(self.dim_z, dtype=np.float32) * 1.0
+        # Measurement noise R (optical/detector measurement uncertainty)
+        self.R = np.eye(self.dim_z, dtype=np.float32)
         self.R[2:, 2:] *= 10.0
 
         # State covariance P
         self.P = np.eye(self.dim_x, dtype=np.float32) * 10.0
-        self.P[4:, 4:] *= 1000.0  # High initial uncertainty for velocities
+        self.P[4:, 4:] *= 500.0
 
         # Process noise Q
         self.Q = np.eye(self.dim_x, dtype=np.float32) * 0.01
         self.Q[4:, 4:] *= 0.01
+        self.Q[6, 6] *= 0.01
 
-        # Initial state x
         self.x = np.zeros((self.dim_x, 1), dtype=np.float32)
-        self.x[:self.dim_z] = self.convert_bbox_to_z(bbox)
+        self.x[: self.dim_z] = self.convert_bbox_to_z(bbox)
+
+        if track_id is not None:
+            self.id = int(track_id)
+        else:
+            with KalmanBoxTracker._global_lock:
+                self.id = KalmanBoxTracker.count
+                KalmanBoxTracker.count += 1
 
         self.time_since_update = 0
-        self.id = KalmanBoxTracker.count
-        KalmanBoxTracker.count += 1
-        self.history = []
         self.hits = 1
         self.hit_streak = 1
         self.age = 0
+        self.history: List[List[float]] = []
 
     @staticmethod
-    def convert_bbox_to_z(bbox: list) -> np.ndarray:
-        """Takes [x1, y1, x2, y2] and returns [center_x, center_y, area, aspect_ratio]^T."""
-        w = max(1e-4, bbox[2] - bbox[0])
-        h = max(1e-4, bbox[3] - bbox[1])
-        x = bbox[0] + w / 2.0
-        y = bbox[1] + h / 2.0
+    def convert_bbox_to_z(bbox: List[float]) -> np.ndarray:
+        """Converts [x1, y1, x2, y2] -> [center_x, center_y, area, aspect_ratio]^T."""
+        w = max(1.0, float(bbox[2]) - float(bbox[0]))
+        h = max(1.0, float(bbox[3]) - float(bbox[1]))
+        cx = float(bbox[0]) + w * 0.5
+        cy = float(bbox[1]) + h * 0.5
         s = w * h
-        r = w / float(h)
-        return np.array([x, y, s, r], dtype=np.float32).reshape((4, 1))
+        r = float(np.clip(w / h, 0.45, 2.0))
+        return np.array([[cx], [cy], [s], [r]], dtype=np.float32)
 
     @staticmethod
-    def convert_x_to_bbox(x: np.ndarray) -> list:
-        """Takes [center_x, center_y, area, aspect_ratio]^T and returns [x1, y1, x2, y2]."""
-        w = np.sqrt(max(1e-4, x[2, 0] * x[3, 0]))
-        h = max(1e-4, x[2, 0] / max(1e-4, w))
-        return [
-            float(x[0, 0] - w / 2.0),
-            float(x[1, 0] - h / 2.0),
-            float(x[0, 0] + w / 2.0),
-            float(x[1, 0] + h / 2.0)
-        ]
+    def convert_x_to_bbox(x: np.ndarray) -> List[float]:
+        """Converts [center_x, center_y, area, aspect_ratio]^T -> [x1, y1, x2, y2]."""
+        s = max(16.0, float(x[2, 0]))
+        r = float(np.clip(x[3, 0], 0.45, 2.0))
+        w = float(np.sqrt(s * r))
+        h = max(4.0, s / max(1e-4, w))
+        cx = float(x[0, 0])
+        cy = float(x[1, 0])
+        return [cx - w * 0.5, cy - h * 0.5, cx + w * 0.5, cy + h * 0.5]
 
-    def predict(self) -> list:
-        """Advances the state vector and returns the predicted bounding box."""
-        if (self.x[6, 0] + self.x[2, 0]) <= 0:
+    def predict(self) -> List[float]:
+        """Advances the state vector with velocity damping on unmeasured coasting frames."""
+        if (self.x[6, 0] + self.x[2, 0]) <= 16.0:
             self.x[6, 0] = 0.0
 
-        # x = F * x
-        self.x = np.dot(self.F, self.x)
-        # P = F * P * F^T + Q
-        self.P = np.dot(np.dot(self.F, self.P), self.F.T) + self.Q
+        # Apply gentle velocity damping when coasting without measurement to avoid drift
+        if self.time_since_update > 0:
+            self.x[4:7, 0] *= 0.88
+
+        self.x = self.F @ self.x
+        self.x[2, 0] = max(16.0, float(self.x[2, 0]))
+        self.x[3, 0] = float(np.clip(self.x[3, 0], 0.45, 2.0))
+
+        self.P = (self.F @ self.P @ self.F.T) + self.Q
 
         self.age += 1
         if self.time_since_update > 0:
             self.hit_streak = 0
         self.time_since_update += 1
+
         pred_box = self.convert_x_to_bbox(self.x)
         self.history.append(pred_box)
+        if len(self.history) > 15:
+            self.history.pop(0)
         return pred_box
 
-    def update(self, bbox: list):
-        """Updates the state vector with an observed bounding box [x1, y1, x2, y2]."""
-        self.time_since_update = 0
-        self.history = []
-        self.hits += 1
-        self.hit_streak += 1
+    def update(self, bbox: List[float], measurement_scale: float = 1.0, count_as_hit: bool = True):
+        """
+        Updates the state vector with an observed bounding box [x1, y1, x2, y2].
+        - measurement_scale > 1.0 increases measurement noise R (used for optical-flow updates
+          compared to high-precision SCRFD neural detections).
+        """
+        if count_as_hit:
+            self.time_since_update = 0
+            self.history = []
+            self.hits += 1
+            self.hit_streak += 1
 
         z = self.convert_bbox_to_z(bbox)
-        # y = z - H * x
-        y = z - np.dot(self.H, self.x)
-        # S = H * P * H^T + R
-        S = np.dot(np.dot(self.H, self.P), self.H.T) + self.R
-        # K = P * H^T * S^-1
-        K = np.dot(np.dot(self.P, self.H.T), np.linalg.inv(S))
-        # x = x + K * y
-        self.x = self.x + np.dot(K, y)
-        # P = (I - K * H) * P
-        I = np.eye(self.dim_x, dtype=np.float32)
-        self.P = np.dot(I - np.dot(K, self.H), self.P)
+        y = z - (self.H @ self.x)
+        R_eff = self.R * float(measurement_scale)
+        S = (self.H @ self.P @ self.H.T) + R_eff
+        K = self.P @ self.H.T @ np.linalg.inv(S)
 
-    def get_state(self) -> list:
-        """Returns the current bounding box estimate."""
+        self.x = self.x + (K @ y)
+        self.x[2, 0] = max(16.0, float(self.x[2, 0]))
+        self.x[3, 0] = float(np.clip(self.x[3, 0], 0.45, 2.0))
+
+        # Joseph-form covariance update for guaranteed symmetry & positive definiteness
+        I_KH = np.eye(self.dim_x, dtype=np.float32) - (K @ self.H)
+        self.P = (I_KH @ self.P @ I_KH.T) + (K @ R_eff @ K.T)
+
+    def get_state(self) -> List[float]:
         return self.convert_x_to_bbox(self.x)
 
     def get_velocity_magnitude(self) -> float:
-        """Returns Euclidean velocity magnitude in pixels per frame."""
-        dx = float(self.x[4, 0])
-        dy = float(self.x[5, 0])
-        return float(np.sqrt(dx**2 + dy**2))
+        return float(np.hypot(float(self.x[4, 0]), float(self.x[5, 0])))

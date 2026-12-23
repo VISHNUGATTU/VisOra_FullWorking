@@ -11,8 +11,10 @@ __pycache__/
 venv/
 *.onnx
 !engine/models/buffalo_s/*.onnx
+!engine/models/antispoof/*.onnx
 engine/data/cache/
 engine/data/index/
+engine/data/sessions/
 
 # Node & Dependencies
 node_modules/

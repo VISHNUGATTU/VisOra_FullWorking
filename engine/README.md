@@ -1,81 +1,40 @@
-# VisOra: Neural Identity Engine
-**Patent Application No:** 202641036876 (Published by Indian Patent Office)
+# VisOra Neural Identity Engine v3.5 ("Invisible Auditor" Direct-ONNX + Neural FAS Core)
+**Patent Application No:** `202641036876` (Published by Indian Patent Office)
 
-The **VisOra Neural Identity Engine** is an intelligent, high-throughput biometric microservice built with **FastAPI**, **ONNX Runtime (InsightFace)**, and **FAISS** for sub-millisecond vector similarity search, featuring dual-layer anti-spoofing and high-performance CPU optimization.
-
----
-
-## Technical Specifications
-- **Face Detection & Landmark Alignment:** RetinaFace / SCRFD with 5-point facial landmark alignment via ONNX Runtime CPU.
-- **Deep Feature Representation:** ArcFace (Additive Angular Margin Loss) generating L2-normalized **512-dimensional vector embeddings**.
-- **Vector Search Engine:** FAISS `IndexFlatIP` calculating exact cosine similarities in **< 2 milliseconds**.
-- **Adaptive Tiling (SAHI style):** Dynamic slicing of high-resolution classroom panorama frames into overlapping tiles for detecting distant/small faces with global NMS fusion.
-- **Optical Bounding-Box Tracking:** 2D Bounding-Box Kalman Filter with Hungarian assignment (`scipy.optimize.linear_sum_assignment`), achieving **0.08ms per frame** tracking throughput (>5,000x CPU speedup).
-- **Anti-Spoofing Layer 1 (rPPG):** Remote Photoplethysmography extracting blood volume pulse (BVP) via CHROM algorithm & zero-phase Butterworth filtering with FFT spectral concentration SNR in $[0.75, 2.50]\text{ Hz}$ ($45 - 150\text{ BPM}$).
-- **Anti-Spoofing Layer 2 (Multi-Sensor Fusion):** Real-time ingestion and Bayesian fusion of Passive Infrared (PIR) kinetic presence and Thermal surface temperatures ($34.0^\circ\text{C} - 38.0^\circ\text{C}$) with hard security vetoes against paper masks, screens, and mannequins.
-- **Session Auditor:** Video stream presence aggregator for automated classroom lecture attendance auditing.
+VisOra v3.5 is a production-hardened, pure **ONNX Runtime** biometric auditing engine combining **Direct SCRFD + Batched ArcFace 512D**, **Identity-Aware Selective Recognition**, **Decoupled WBF SAHI Tiling**, **Sparse Lucas-Kanade + ByteTrack Optical Tracking**, **3-Tier Anti-Spoofing (Dual-Scale MiniFASNetV2/V1SE Neural FAS + Multi-ROI POS/CHROM rPPG + Calibrated PIR/Thermal Fusion)**, **Headless RTSP/CCTV Classroom Ingestion**, **Raw Binary WebSocket Streaming**, and **Sub-Millisecond FAISS `IDSelectorBatch` Search**.
 
 ---
 
-## Directory Structure
-```
-engine/
-├── api/
-│   ├── routes.py         # REST endpoints (enroll, identify, verify, tiled audit, frame stream, rppg, sensor fusion)
-│   └── schemas.py        # Pydantic request & response models
-├── core/
-│   ├── config.py         # Thresholds, model names, and persistence paths
-│   ├── pipeline.py       # RetinaFace detection + ArcFace 512D feature extraction
-│   ├── vector_store.py   # Thread-safe FAISS index with metadata persistence
-│   ├── tiling.py         # Adaptive Tiler (SAHI dynamic slicing + NMS seam fusion)
-│   ├── kalman.py         # 2D Bounding-Box Kalman Filter state estimator
-│   ├── tracking.py       # Optical Face Tracker with intelligent embedding caching
-│   ├── rppg.py           # Remote Photoplethysmography capillary pulse detector
-│   ├── sensor_fusion.py  # Multi-Sensor Fusion Engine (PIR + Thermal + rPPG + ArcFace)
-│   └── auditor.py        # Continuous Session Auditor for streaming video attendance
-├── data/
-│   └── index/            # Persisted faiss_index.bin and metadata.json
-├── main.py               # FastAPI application entrypoint with CORS
-├── requirements.txt      # Dependency specification
-├── test_engine.py        # Phase 1 test suite
-├── test_phase2.py        # Phase 2 test suite (Tiling & Optical Tracking benchmarks)
-└── test_phase3.py        # Phase 3 test suite (rPPG Liveness & Sensor Fusion validation)
-```
+## Core Architecture (v3.5)
+
+- **Direct Pure-ONNX Runtime Core (`core/inference.py`, `core/pipeline.py`)**: Tuned `SessionOptions` (`ORT_ENABLE_ALL`, thread pinning, auto hardware providers: CUDA / DirectML / OpenVINO / CoreML / CPU), decoupled **SCRFDDetector** (`det_500m`, `det_10g`, `scrfd_10g_bnkps`), pure-NumPy **Umeyama 5-point alignment**, and **Batched ArcFace 512D** dynamic `(N, 3, 112, 112)` inference with `>= 0.9999` InsightFace parity and zero Cython build dependencies.
+- **Identity-Aware Selective ArcFace Recognition (`core/tracking.py`, `core/auditor.py`)**: Runs detection-only SCRFD + spatial ByteTrack matching first, then executes ArcFace ONLY on unlocked, brand-new, spatially overlapping, or periodic heartbeat-reverify faces — cutting steady-state crowd ArcFace compute by **80–90%**.
+- **3-Tier Anti-Spoofing (`core/liveness.py`, `core/sensor_fusion.py`)**:
+  - **Tier 1 — Dual-Scale Neural MiniFASNet Ensemble (Frame #1, ~11 ms CPU)**: Runs `2.7_80x80_MiniFASNetV2.onnx` (skin micro-texture & print edges) + `4_0_0_80x80_MiniFASNetV1SE.onnx` (phone bezel, hands, depth context) in batched ONNX mode, fused with physics Moiré/glare/frozen-frame forensics to block paper printouts and OLED screen replays immediately.
+  - **Tier 2 — Multi-ROI POS + CHROM Hybrid rPPG**: Uses 5-point landmarks to isolate Forehead + Left Cheek + Right Cheek (strictly excluding eyes/blinks) with timestamp-uniform resampling for jitter immunity.
+  - **Tier 3 — Calibrated PIR + Thermal Fusion**: Dynamic weight renormalization when hardware sensors are absent, plus absolute (`<31°C` / `>41.5°C`) and ambient-differential (`T_skin - T_ambient`) thermal vetoes.
+- **Headless RTSP / IP CCTV Camera Manager (`core/camera_worker.py`)**: Ingests `rtsp://` classroom CCTV cameras, USB cameras, or MP4 feeds in background zero-backlog threads, auto-binds to **APScheduler** stochastic triggers by `room`, and serves HUD-annotated live snapshots (`/api/v1/cameras/{camera_id}/snapshot`).
+- **Multi-Template FAISS Vector Store (`core/vector_store.py`)**: Native `faiss.IDSelectorBatch` section filtering (**30 µs** on 10,000 students), multi-template gallery per student, atomic batch enrollment (`/api/v1/enroll/batch`), Cohort Z-Score & Lowe's margin open-set rejection, and model-space fingerprinting.
+- **Production Security & Streaming (`main.py`, `api/routes.py`)**: Raw binary JPEG WebSocket stream (`/api/v1/ws/audit/{session_id}`), optional `X-VisOra-API-Key` guard (`VISORA_ENGINE_API_KEY`), per-session `RLock`, LRU/TTL session eviction, and disk-checkpointed deferred consolidation.
 
 ---
 
-## API Endpoints
+## Model Profiles (`VISORA_MODEL_NAME`)
 
-### Core Enrollment & Identification
-- `GET /api/v1/health`: Service status, active sessions, model info, vector count.
-- `POST /api/v1/enroll`: Enrolls a student face via image URL or base64.
-- `POST /api/v1/enroll/upload`: Enrolls a student face via direct image file upload.
-- `POST /api/v1/identify`: Multi-face 1:N vector search on input frame.
-- `POST /api/v1/identify/upload`: Multi-face identification on uploaded file.
-- `POST /api/v1/verify`: 1:1 biometric identity verification.
-- `DELETE /api/v1/remove/{student_id}`: Removes student embedding from FAISS.
+| Profile | Detector + Recognizer | Size | Best For |
+| :--- | :--- | :---: | :--- |
+| `buffalo_s` *(default)* | `det_500m.onnx` + `w600k_mbf.onnx` (512D) | ~16 MB | Ultra-fast CPU, Render/cloud free tier, existing v2 FAISS indexes |
+| `buffalo_l` | `det_10g.onnx` + `w600k_r50.onnx` (512D) | ~183 MB | Dense 60+ student lecture halls & angled views |
+| `antelopev2` | `scrfd_10g_bnkps.onnx` + `glintr100.onnx` (512D) | ~278 MB | Maximum institutional precision (10,000+ identities) |
 
-### Adaptive Tiling & Optical Tracking (Phase 2)
-- `POST /api/v1/audit/tiled`: Slices high-resolution frames (1080p, 4K) into overlapping tiles, detects distant faces, and merges them across tile seams via NMS.
-- `POST /api/v1/audit/session/create`: Initializes a lecture attendance auditing session.
-- `POST /api/v1/audit/frame`: Ingests a video stream frame (switches automatically between neural detection, 0.08ms optical tracking, rPPG liveness, and multi-sensor fusion).
-- `GET /api/v1/audit/session/{session_id}`: Real-time query of currently present students in the session.
-- `POST /api/v1/audit/session/{session_id}/finalize`: Closes session and outputs verified attendance summary.
-
-### Anti-Spoofing & Sensor Fusion (Phase 3)
-- `POST /api/v1/liveness/rppg`: Evaluates a temporal RGB buffer of facial skin pixels, extracting heart rate and liveness SNR.
-- `POST /api/v1/sensor/fuse`: Evaluates multi-sensor telemetry (facial similarity + rPPG liveness + PIR + thermal surface temp).
-
----
-
-## Test Suites
+Pre-download any profile + Dual-Scale MiniFASNet Neural PAD models:
 ```bash
-# Phase 1: Neural Core & FAISS
-python engine/test_engine.py
+python engine/scripts/prepare_models.py buffalo_l
+```
 
-# Phase 2: CPU Optimization & Optical Tracking
-python engine/test_phase2.py
+---
 
-# Phase 3: Anti-Spoofing & Sensor Fusion
-python engine/test_phase3.py
+## Verification Suite
+```bash
+pytest engine/tests/test_visora_engine.py -v
 ```

@@ -133,10 +133,10 @@ export const addStudent = async (req, res) => {
     let { name, password, branch, rollno, mail, phno, year, section, image } = req.body;
 
     if (!name || !password || !branch || !rollno || !mail || !phno || !year || !section) {
-        return res.status(400).json({ success: false, message: "All text fields are mandatory" });
+      return res.status(400).json({ success: false, message: "All text fields are mandatory" });
     }
     if (!req.file && !image) {
-        return res.status(400).json({ success: false, message: "Profile image is mandatory" });
+      return res.status(400).json({ success: false, message: "Profile image is mandatory" });
     }
 
     name = name.trim();
@@ -157,9 +157,9 @@ export const addStudent = async (req, res) => {
     });
 
     if (exists) {
-      let field = exists.rollno === rollno ? "Roll Number" 
-                  : exists.mail === mail ? "Email" 
-                  : "Phone Number";
+      let field = exists.rollno === rollno ? "Roll Number"
+        : exists.mail === mail ? "Email"
+          : "Phone Number";
       return res.status(409).json({ success: false, message: `${field} already exists.` });
     }
 
@@ -226,8 +226,8 @@ export const addStudent = async (req, res) => {
 
   } catch (error) {
     if (error.code === 11000) {
-        const field = Object.keys(error.keyPattern)[0]; 
-        return res.status(409).json({ success: false, message: `Duplicate detected: ${field} already in use.` });
+      const field = Object.keys(error.keyPattern)[0];
+      return res.status(409).json({ success: false, message: `Duplicate detected: ${field} already in use.` });
     }
     res.status(500).json({ success: false, message: "Internal Server Error" });
   }
@@ -238,10 +238,10 @@ export const addStudent = async (req, res) => {
 ============================ */
 export const updateStudentByRoll = async (req, res) => {
   try {
-    const { rollno: oldRollno } = req.params; 
-    
+    const { rollno: oldRollno } = req.params;
+
     if (!oldRollno) {
-        return res.status(400).json({ success: false, message: "Roll Number is required in URL" });
+      return res.status(400).json({ success: false, message: "Roll Number is required in URL" });
     }
 
     const { name, password, branch, mail, phno, rollno: newRollno, year, section, image } = req.body;
@@ -252,64 +252,64 @@ export const updateStudentByRoll = async (req, res) => {
     if (year) updateData.year = Number(year);
     if (section) updateData.section = section.trim().toUpperCase();
 
-    const conflictQuery = { 
-        $and: [
-            { rollno: { $ne: oldRollno } }, 
-            { $or: [] } 
-        ] 
+    const conflictQuery = {
+      $and: [
+        { rollno: { $ne: oldRollno } },
+        { $or: [] }
+      ]
     };
 
     if (mail) {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(mail)) return res.status(400).json({ success: false, message: "Invalid email format" });
-        updateData.mail = mail.trim().toLowerCase();
-        conflictQuery.$and[1].$or.push({ mail: updateData.mail });
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(mail)) return res.status(400).json({ success: false, message: "Invalid email format" });
+      updateData.mail = mail.trim().toLowerCase();
+      conflictQuery.$and[1].$or.push({ mail: updateData.mail });
     }
 
     if (phno) {
-        const phoneRegex = /^\d{10}$/;
-        if (!phoneRegex.test(phno)) return res.status(400).json({ success: false, message: "Phone must be 10 digits" });
-        updateData.phno = phno.trim();
-        conflictQuery.$and[1].$or.push({ phno: updateData.phno });
+      const phoneRegex = /^\d{10}$/;
+      if (!phoneRegex.test(phno)) return res.status(400).json({ success: false, message: "Phone must be 10 digits" });
+      updateData.phno = phno.trim();
+      conflictQuery.$and[1].$or.push({ phno: updateData.phno });
     }
 
     if (newRollno) {
-        const cleanRoll = newRollno.trim().toUpperCase();
-        if (cleanRoll !== oldRollno) {
-            updateData.rollno = cleanRoll;
-            updateData.username = cleanRoll;
-            conflictQuery.$and[1].$or.push({ rollno: cleanRoll });
-        }
+      const cleanRoll = newRollno.trim().toUpperCase();
+      if (cleanRoll !== oldRollno) {
+        updateData.rollno = cleanRoll;
+        updateData.username = cleanRoll;
+        conflictQuery.$and[1].$or.push({ rollno: cleanRoll });
+      }
     }
 
     if (conflictQuery.$and[1].$or.length > 0) {
-        const duplicate = await Student.findOne(conflictQuery);
-        if (duplicate) {
-            let msg = "Duplicate details found";
-            if (duplicate.mail === updateData.mail) msg = "Email already exists";
-            else if (duplicate.phno === updateData.phno) msg = "Phone number already exists";
-            else if (duplicate.rollno === updateData.rollno) msg = "Roll Number already exists";
-            return res.status(409).json({ success: false, message: msg });
-        }
+      const duplicate = await Student.findOne(conflictQuery);
+      if (duplicate) {
+        let msg = "Duplicate details found";
+        if (duplicate.mail === updateData.mail) msg = "Email already exists";
+        else if (duplicate.phno === updateData.phno) msg = "Phone number already exists";
+        else if (duplicate.rollno === updateData.rollno) msg = "Roll Number already exists";
+        return res.status(409).json({ success: false, message: msg });
+      }
     }
 
     if (password && password.trim().length > 0) {
-        if (password.length < 6) return res.status(400).json({ success: false, message: "Password too short" });
-        updateData.password = await bcrypt.hash(password, 10);
+      if (password.length < 6) return res.status(400).json({ success: false, message: "Password too short" });
+      updateData.password = await bcrypt.hash(password, 10);
     }
 
     if (req.file) {
       try {
         const uploadResult = await new Promise((resolve, reject) => {
-            const stream = cloudinary.uploader.upload_stream(
-                { folder: "students" },
-                (error, result) => (error ? reject(error) : resolve(result))
-            );
-            stream.end(req.file.buffer);
+          const stream = cloudinary.uploader.upload_stream(
+            { folder: "students" },
+            (error, result) => (error ? reject(error) : resolve(result))
+          );
+          stream.end(req.file.buffer);
         });
         updateData.image = uploadResult.secure_url;
       } catch (err) {
-         return res.status(500).json({ success: false, message: "Image upload failed" });
+        return res.status(500).json({ success: false, message: "Image upload failed" });
       }
     } else if (image) {
       updateData.image = image;
@@ -322,7 +322,7 @@ export const updateStudentByRoll = async (req, res) => {
     ).select("-password");
 
     if (!updatedStudent) {
-        return res.status(404).json({ success: false, message: "Student not found" });
+      return res.status(404).json({ success: false, message: "Student not found" });
     }
 
     // 📝 Log Update
@@ -364,7 +364,7 @@ export const updateStudentByRoll = async (req, res) => {
 ============================ */
 export const deleteStudentByRoll = async (req, res) => {
   try {
-    const id = req.params.id; 
+    const id = req.params.id;
 
     if (!id) {
       return res.status(400).json({
@@ -416,60 +416,60 @@ export const deleteStudentByRoll = async (req, res) => {
    PROMOTE STUDENTS
 ============================ */
 export const promoteStudents = async (req, res) => {
-    const { targetYear } = req.body; 
-  
-    if (![1, 2, 3, 4].includes(Number(targetYear))) {
-      return res.status(400).json({ 
-        success: false, 
-        message: "Invalid target year. Please select 1, 2, 3, or 4." 
-      });
-    }
-  
-    try {
-      let result;
-      let message = "";
-  
-      if (Number(targetYear) === 4) {
-        result = await Student.updateMany(
-          { year: 4, isGraduated: false }, 
-          { 
-            $set: { 
-              isGraduated: true,
-              year: 5 
-            } 
-          }
-        );
-        message = `Successfully graduated ${result.modifiedCount} Final Year students to Alumni status.`;
-      } 
-      else {
-        result = await Student.updateMany(
-          { year: Number(targetYear), isGraduated: false },
-          { $inc: { year: 1 } }
-        );
-        message = `Successfully promoted ${result.modifiedCount} students from Year ${targetYear} to Year ${targetYear + 1}.`;
-      }
-  
-      // 📝 Log Bulk Action
-      await logAction({
-        actionType: 'BATCH_PROMOTION',
-        title: 'Students Promoted',
-        message: message,
-        actor: { userId: req.userId, role: 'Admin' },
-        metadata: { targetYear, modifiedCount: result.modifiedCount }
-      });
+  const { targetYear } = req.body;
 
-      res.json({
-        success: true,
-        message: message,
-        modifiedCount: result.modifiedCount
-      });
-  
-    } catch (error) {
-      res.status(500).json({ 
-        success: false, 
-        message: "Server Error: Could not complete bulk promotion." 
-      });
+  if (![1, 2, 3, 4].includes(Number(targetYear))) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid target year. Please select 1, 2, 3, or 4."
+    });
+  }
+
+  try {
+    let result;
+    let message = "";
+
+    if (Number(targetYear) === 4) {
+      result = await Student.updateMany(
+        { year: 4, isGraduated: false },
+        {
+          $set: {
+            isGraduated: true,
+            year: 5
+          }
+        }
+      );
+      message = `Successfully graduated ${result.modifiedCount} Final Year students to Alumni status.`;
     }
+    else {
+      result = await Student.updateMany(
+        { year: Number(targetYear), isGraduated: false },
+        { $inc: { year: 1 } }
+      );
+      message = `Successfully promoted ${result.modifiedCount} students from Year ${targetYear} to Year ${targetYear + 1}.`;
+    }
+
+    // 📝 Log Bulk Action
+    await logAction({
+      actionType: 'BATCH_PROMOTION',
+      title: 'Students Promoted',
+      message: message,
+      actor: { userId: req.userId, role: 'Admin' },
+      metadata: { targetYear, modifiedCount: result.modifiedCount }
+    });
+
+    res.json({
+      success: true,
+      message: message,
+      modifiedCount: result.modifiedCount
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Server Error: Could not complete bulk promotion."
+    });
+  }
 };
 
 /* ============================
@@ -481,7 +481,7 @@ export const updateStudentPassword = async (req, res) => {
     const studentId = req.userId;
 
     const student = await Student.findById(studentId);
-    
+
     const isMatch = await bcrypt.compare(currentPassword, student.password);
     if (!isMatch) {
       return res.status(400).json({ success: false, message: "Current password does not match." });
@@ -515,12 +515,12 @@ export const updateStudentSettings = async (req, res) => {
 
     const updatedStudent = await Student.findByIdAndUpdate(
       studentId,
-      { 
-        $set: { 
+      {
+        $set: {
           "settings.notifications": notifications,
           "settings.theme": theme,
-          "settings.language": language 
-        } 
+          "settings.language": language
+        }
       },
       { new: true }
     ).select("-password").lean();
@@ -532,10 +532,10 @@ export const updateStudentSettings = async (req, res) => {
       actor: { userId: studentId, role: 'Student', name: updatedStudent.name, ipAddress: req.ip }
     });
 
-    res.json({ 
-      success: true, 
-      message: "Settings updated!", 
-      settings: updatedStudent.settings 
+    res.json({
+      success: true,
+      message: "Settings updated!",
+      settings: updatedStudent.settings
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -656,9 +656,9 @@ export const getAttendanceHistory = async (req, res) => {
         { absentees: studentId }
       ]
     })
-    .sort({ date: -1 })
-    .populate("facultyId", "name mail image")
-    .lean();
+      .sort({ date: -1 })
+      .populate("facultyId", "name mail image")
+      .lean();
 
     const formattedHistory = records.map((record) => {
       const isAbsent = Array.isArray(record.absentees) &&
@@ -778,13 +778,13 @@ export const getStudentHomeData = async (req, res) => {
     const studentId = req.userId;
     if (!studentId) return res.status(401).json({ success: false, message: "Unauthorized" });
 
-    const student = req.student; 
+    const student = req.student;
     const todayName = new Date().toLocaleDateString('en-US', { weekday: 'long' });
 
     // Use Number() to match types
     if (!student) return res.status(404).json({ success: false, message: "Student not found" });
 
-    
+
     // 🔥 FIX: Explicitly cast to Number for the query to prevent type-mismatch 500 errors
     const studentYear = Number(student.year);
 
@@ -798,10 +798,10 @@ export const getStudentHomeData = async (req, res) => {
     let todaysClasses = [];
     schedules.forEach(doc => {
       // Filter the timetable array for slots matching THIS student
-      const mySlots = doc.timetable.filter(slot => 
-        slot.day === todayName && 
-        Number(slot.year) === studentYear && 
-        slot.branch === student.branch && 
+      const mySlots = doc.timetable.filter(slot =>
+        slot.day === todayName &&
+        Number(slot.year) === studentYear &&
+        slot.branch === student.branch &&
         slot.section === student.section
       );
       todaysClasses.push(...mySlots);
@@ -892,35 +892,35 @@ export const getStudentFullSchedule = async (req, res) => {
       "timetable.branch": student.branch,
       "timetable.section": student.section
     })
-    .populate("faculty", "name phno mail image") // 🔥 Pulling contact info here
-    .lean();
+      .populate("faculty", "name phno mail image") // 🔥 Pulling contact info here
+      .lean();
 
     const fullWeek = {
       Monday: [], Tuesday: [], Wednesday: [], Thursday: [], Friday: [], Saturday: []
     };
 
     schedules.forEach(doc => {
-  doc.timetable.forEach(slot => {
-    if (
-      Number(slot.year) === Number(student.year) &&
-      slot.branch === student.branch &&
-      slot.section === student.section
-    ) {
-      fullWeek[slot.day].push({
-        subject: slot.subject,
-        room: slot.room,
-        type: slot.type,
-        periodIndex: slot.periodIndex,
-        // 🔥 EXPLICIT TIME MAPPING
-        time: slot.time || `${slot.startTime} - ${slot.endTime}`, 
-        facultyName: doc.faculty?.name || "Professor",
-        facultyPhone: doc.faculty?.phno || "N/A",
-        facultyEmail: doc.faculty?.mail || "N/A",
-        facultyImage: doc.faculty?.image || ""
+      doc.timetable.forEach(slot => {
+        if (
+          Number(slot.year) === Number(student.year) &&
+          slot.branch === student.branch &&
+          slot.section === student.section
+        ) {
+          fullWeek[slot.day].push({
+            subject: slot.subject,
+            room: slot.room,
+            type: slot.type,
+            periodIndex: slot.periodIndex,
+            // 🔥 EXPLICIT TIME MAPPING
+            time: slot.time || `${slot.startTime} - ${slot.endTime}`,
+            facultyName: doc.faculty?.name || "Professor",
+            facultyPhone: doc.faculty?.phno || "N/A",
+            facultyEmail: doc.faculty?.mail || "N/A",
+            facultyImage: doc.faculty?.image || ""
+          });
+        }
       });
-    }
-  });
-});
+    });
 
     Object.keys(fullWeek).forEach(day => {
       fullWeek[day].sort((a, b) => (a.periodIndex || 0) - (b.periodIndex || 0));
@@ -936,7 +936,7 @@ export const getSettings = async (req, res) => {
   try {
     // 🔥 We don't need to query the database here! 
     // Your auth middleware already fetched the student and attached it to req.student
-    const student = req.student; 
+    const student = req.student;
 
     res.status(200).json({
       success: true,
@@ -962,7 +962,7 @@ export const getSettings = async (req, res) => {
 // @route   PUT /api/student/settings/profile
 export const updateProfile = async (req, res) => {
   try {
-    const { mail, phno } = req.body; 
+    const { mail, phno } = req.body;
 
     // ✅ Changed req.user.id to req.userId to match your middleware
     const updatedStudent = await Student.findByIdAndUpdate(
@@ -1010,7 +1010,7 @@ export const updatePassword = async (req, res) => {
     }
 
     // Assign new password. Your schema's pre("save") hook will automatically hash it!
-    student.password = newPassword; 
+    student.password = newPassword;
     await student.save();
 
     res.status(200).json({ success: true, message: 'Password updated successfully' });
@@ -1039,30 +1039,68 @@ export const syncAllStudentsToNeural = async (req, res) => {
     let failedCount = 0;
     const errors = [];
 
-    for (const student of studentsWithPhotos) {
-      try {
-        const result = await neuralService.enrollStudent({
-          studentId: student._id,
-          rollno: student.rollno,
-          name: student.name,
-          branch: student.branch,
-          year: student.year,
-          section: student.section,
-          imageUrl: student.image
-        });
+    // High-throughput chunked atomic batch enrollment (20 students per FAISS persistence flush)
+    const CHUNK_SIZE = 20;
+    for (let i = 0; i < studentsWithPhotos.length; i += CHUNK_SIZE) {
+      const chunk = studentsWithPhotos.slice(i, i + CHUNK_SIZE);
+      const batchRes = await neuralService.batchEnrollStudents(
+        chunk.map((s) => ({
+          studentId: s._id,
+          rollno: s.rollno,
+          name: s.name,
+          branch: s.branch,
+          year: s.year,
+          section: s.section,
+          imageUrl: s.image,
+        }))
+      );
 
-        if (result && result.success) {
-          enrolledCount++;
-          student.biometricEnrolled = true;
-          student.biometricEnrolledAt = new Date();
-          await student.save();
-        } else {
-          failedCount++;
-          errors.push({ rollno: student.rollno, error: result?.error || "Enrollment failed" });
+      if (batchRes.success && batchRes.data) {
+        const failedIds = new Set((batchRes.data.errors || []).map((e) => String(e.student_id)));
+        const succeededIds = chunk
+          .filter((s) => !failedIds.has(String(s._id)))
+          .map((s) => s._id);
+
+        if (succeededIds.length > 0) {
+          await Student.updateMany(
+            { _id: { $in: succeededIds } },
+            { $set: { biometricEnrolled: true, biometricEnrolledAt: new Date() } }
+          );
         }
-      } catch (err) {
-        failedCount++;
-        errors.push({ rollno: student.rollno, error: err.message });
+
+        enrolledCount += Number(batchRes.data.enrolled || succeededIds.length);
+        failedCount += Number(batchRes.data.failed || failedIds.size);
+        for (const errItem of batchRes.data.errors || []) {
+          errors.push({ rollno: errItem.rollno, error: errItem.error });
+        }
+      } else {
+        // Graceful fallback to per-student enrollment if batch endpoint unavailable
+        for (const student of chunk) {
+          try {
+            const result = await neuralService.enrollStudent({
+              studentId: student._id,
+              rollno: student.rollno,
+              name: student.name,
+              branch: student.branch,
+              year: student.year,
+              section: student.section,
+              imageUrl: student.image,
+            });
+
+            if (result && result.success) {
+              enrolledCount++;
+              student.biometricEnrolled = true;
+              student.biometricEnrolledAt = new Date();
+              await student.save();
+            } else {
+              failedCount++;
+              errors.push({ rollno: student.rollno, error: result?.error || "Enrollment failed" });
+            }
+          } catch (err) {
+            failedCount++;
+            errors.push({ rollno: student.rollno, error: err.message });
+          }
+        }
       }
     }
 
@@ -1095,4 +1133,4 @@ export const getNeuralStatus = async (req, res) => {
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
-};
+};
