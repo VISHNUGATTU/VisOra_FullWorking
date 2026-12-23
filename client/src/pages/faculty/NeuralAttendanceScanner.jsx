@@ -49,6 +49,7 @@ const NeuralAttendanceScanner = () => {
   const wsRef = useRef(null);
   const [isCameraActive, setIsCameraActive] = useState(false);
   const [isAuditing, setIsAuditing] = useState(false);
+  const [cameraError, setCameraError] = useState(null);
   const [useAdaptiveTiling, setUseAdaptiveTiling] = useState(true);
   const [simulatedThermal, setSimulatedThermal] = useState(36.5);
 
@@ -193,20 +194,54 @@ const NeuralAttendanceScanner = () => {
 
   /* ================= 3. CAMERA CONTROLS ================= */
   const startCamera = async () => {
+    setCameraError(null);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      const msg = "Camera API requires HTTPS or localhost. Use 'Upload Room Photo' below.";
+      setCameraError(msg);
+      toast.error(msg);
+      return;
+    }
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" }
-      });
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" }
+        });
+      } catch (constraintErr) {
+        if (constraintErr?.name === "OverconstrainedError" || constraintErr?.name === "ConstraintNotSatisfiedError") {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        } else {
+          throw constraintErr;
+        }
+      }
+
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
-        videoRef.current.play();
+        await videoRef.current.play();
         setIsCameraActive(true);
         setIsAuditing(true);
         toast.success("Webcam stream connected to Neural Engine!");
       }
     } catch (err) {
       console.error("Camera access error:", err);
-      toast.error("Unable to access webcam. You can use image upload mode below.");
+      const errMsg = String(err?.message || "");
+      let friendly = "Unable to access webcam. You can use 'Upload Room Photo' below.";
+
+      if (err?.name === "NotAllowedError" && /system/i.test(errMsg)) {
+        friendly =
+          "Camera is blocked by Windows OS Privacy settings. Enable Settings → Privacy & security → Camera → 'Camera access' & 'Let desktop apps access your camera', then retry.";
+      } else if (err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError") {
+        friendly =
+          "Browser camera permission was denied. Click the site settings / camera icon in the address bar, set Camera to Allow, and reload.";
+      } else if (err?.name === "NotFoundError" || err?.name === "DevicesNotFoundError") {
+        friendly = "No webcam detected on this device. Connect a camera or use 'Upload Room Photo' below.";
+      } else if (err?.name === "NotReadableError" || err?.name === "TrackStartError") {
+        friendly = "Webcam is currently in use by another app or tab (Zoom/Teams/Meet). Close it and retry.";
+      }
+
+      setCameraError(friendly);
+      toast.error(friendly, { duration: 6000 });
     }
   };
 
@@ -958,6 +993,12 @@ const NeuralAttendanceScanner = () => {
                 <p className="text-slate-400 text-xs max-w-sm mt-1">
                   Connect your classroom camera feed or upload a panoramic room photo to run neural identity verification.
                 </p>
+                {cameraError && (
+                  <div className="mt-3 max-w-md px-4 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs leading-relaxed flex items-start gap-2 text-left">
+                    <AlertTriangle size={16} className="text-rose-400 shrink-0 mt-0.5" />
+                    <span>{cameraError}</span>
+                  </div>
+                )}
                 <button
                   onClick={startCamera}
                   className="mt-4 px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-xl shadow-lg shadow-indigo-600/30 transition flex items-center gap-2"
