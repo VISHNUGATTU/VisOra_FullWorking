@@ -7,6 +7,7 @@ import jwt from "jsonwebtoken";
 import { v2 as cloudinary } from "cloudinary";
 import { logAction } from "../configs/logger.js"; // ✅ Imported Logger
 import neuralService from "../services/neuralService.js"; // 🧠 VisOra Neural Identity Engine
+import { getCookieOptions, getClearCookieOptions } from "../utils/authToken.js";
 
 
 /* ============================
@@ -66,12 +67,7 @@ export const loginStudent = async (req, res) => {
       { expiresIn: "7d" }
     );
 
-    res.cookie("token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
+    res.cookie("token", token, getCookieOptions());
 
     // 📝 Log Success
     await logAction({
@@ -84,6 +80,7 @@ export const loginStudent = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: "Login successful",
+      token,
       student: {
         id: student._id,
         name: student.name,
@@ -113,11 +110,7 @@ export const logoutStudent = async (req, res) => {
     actor: { userId: req.userId, role: 'Student', ipAddress: req.ip }
   });
 
-  res.clearCookie("token", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
-  });
+  res.clearCookie("token", getClearCookieOptions());
 
   return res.status(200).json({
     success: true,

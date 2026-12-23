@@ -250,8 +250,16 @@ export const LoginCard = ({
       }
 
       sessionStorage.setItem("role", role);
+      if (data.token) {
+        sessionStorage.setItem("visora_token", data.token);
+        axios.defaults.headers.common["Authorization"] = `Bearer ${data.token}`;
+      }
 
-      await checkAuth();
+      const authenticated = await checkAuth(role, data.token || null);
+      if (!authenticated) {
+        toast.error("Session could not be verified. Please check backend connectivity and try again.");
+        return;
+      }
 
       toast.success("Welcome back!");
 

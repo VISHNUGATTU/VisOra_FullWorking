@@ -37,12 +37,13 @@ import { studentAuth } from "../middlewares/authStudent.js"
 import authAdmin from "../middlewares/authAdmin.js";
 import { upload } from "../configs/multer.js";
 import { authRateLimiter } from "../middlewares/rateLimiter.js";
+import { extractAuthToken } from "../utils/authToken.js";
 
 const facultyRouter = express.Router();
 
 // Allows any authenticated institutional role (Admin, Faculty, or Student)
 const authAnyRole = (req, res, next) => {
-  const token = req.cookies?.token;
+  const token = extractAuthToken(req);
   if (!token) {
     return res.status(401).json({ success: false, message: "Not authenticated" });
   }

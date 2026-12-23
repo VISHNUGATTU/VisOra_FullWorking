@@ -1,7 +1,8 @@
 import jwt from "jsonwebtoken";
+import { extractAuthToken, getClearCookieOptions } from "../utils/authToken.js";
 
 const authAdmin = (req, res, next) => {
-  const token = req.cookies.token;
+  const token = extractAuthToken(req);
 
   if (!token) {
     return res.status(401).json({
@@ -13,28 +14,23 @@ const authAdmin = (req, res, next) => {
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    if (decoded.role !== "ADMIN") {
+    if (String(decoded.role || "").toUpperCase() !== "ADMIN") {
       return res.status(403).json({
         success: false,
         message: "Forbidden",
       });
     }
 
-    req.userId = decoded.id;   // 🔥 THIS IS WHAT YOU NEED
+    req.userId = decoded.id;
     next();
   } catch (err) {
-    // 🔥 CLEAR THE COOKIE IF TOKEN IS INVALID/EXPIRED
-    res.clearCookie("token", {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
-    });
+    res.clearCookie("token", getClearCookieOptions());
 
     return res.status(401).json({
       success: false,
       message: "Invalid or expired token",
     });
   }
-}
+};
 
 export default authAdmin;

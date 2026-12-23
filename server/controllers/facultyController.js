@@ -1,6 +1,6 @@
 import Faculty from "../models/Faculty.js";
 import Student from "../models/Student.js";
-import FacultySchedule from "../models/FacultySchedule.js"; 
+import FacultySchedule from "../models/FacultySchedule.js";
 import Attendance from "../models/Attendance.js";
 import Notification from "../models/Notification.js";
 import mongoose from "mongoose";
@@ -12,6 +12,7 @@ import { logAction } from "../configs/logger.js"; // ✅ Imported Logger
 import neuralService from "../services/neuralService.js"; // 🧠 VisOra Neural Identity Engine
 import telegramService from "../services/telegramService.js"; // 🤖 VisOra Telegram Reporting Bot (Patent Claim 1f)
 import crypto from "crypto";
+import { getCookieOptions, getClearCookieOptions } from "../utils/authToken.js";
 
 function timeToMinutes(timeStr) {
   if (!timeStr) return 0;
@@ -67,18 +68,13 @@ export const loginFaculty = async (req, res) => {
     }
 
     // Change this line:
-const token = jwt.sign(
-  { id: faculty._id, role: "faculty" }, // Changed "FACULTY" to "faculty"
-  process.env.JWT_SECRET,
-  { expiresIn: "7d" }
-);
+    const token = jwt.sign(
+      { id: faculty._id, role: "faculty" }, // Changed "FACULTY" to "faculty"
+      process.env.JWT_SECRET,
+      { expiresIn: "7d" }
+    );
 
-    res.cookie("token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
+    res.cookie("token", token, getCookieOptions());
 
     // 📝 Log Success
     await logAction({
@@ -88,7 +84,10 @@ const token = jwt.sign(
       actor: { userId: faculty._id, role: 'Faculty', name: faculty.name, ipAddress: req.ip }
     });
 
-    res.json({ success: true, message: "Login successful", faculty });
+    const facultySafe = faculty.toObject ? faculty.toObject() : { ...faculty };
+    delete facultySafe.password;
+
+    res.json({ success: true, message: "Login successful", token, faculty: facultySafe });
   } catch (error) {
     res.json({ success: false, message: error.message });
   }
@@ -106,11 +105,7 @@ export const logoutFaculty = async (req, res) => {
       actor: { userId: req.userId, role: 'Faculty', ipAddress: req.ip }
     });
 
-    res.clearCookie("token", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
-    });
+    res.clearCookie("token", getClearCookieOptions());
 
     res.json({ success: true, message: "Logout successful" });
   } catch (error) {
@@ -194,10 +189,10 @@ export const addFaculty = async (req, res) => {
 ============================ */
 export const updateFaculty = async (req, res) => {
   try {
-    const { facultyId } = req.params; 
-    
+    const { facultyId } = req.params;
+
     if (!facultyId) {
-        return res.status(400).json({ success: false, message: "Faculty ID is missing" });
+      return res.status(400).json({ success: false, message: "Faculty ID is missing" });
     }
 
     let { name, phno, mail, designation, password } = req.body;
@@ -207,40 +202,40 @@ export const updateFaculty = async (req, res) => {
     if (designation) updates.designation = designation.trim();
 
     const conflictQuery = {
-        $and: [
-            { facultyId: { $ne: facultyId } },
-            { $or: [] }
-        ]
+      $and: [
+        { facultyId: { $ne: facultyId } },
+        { $or: [] }
+      ]
     };
 
     if (mail) {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(mail)) {
-            return res.status(400).json({ success: false, message: "Invalid email format" });
-        }
-        updates.mail = mail.toLowerCase();
-        const duplicate = await Faculty.findOne({ 
-            mail: updates.mail, 
-            facultyId: { $ne: facultyId } 
-        });
-        if (duplicate) {
-            return res.status(409).json({ success: false, message: "Email already in use by another faculty" });
-        }
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(mail)) {
+        return res.status(400).json({ success: false, message: "Invalid email format" });
+      }
+      updates.mail = mail.toLowerCase();
+      const duplicate = await Faculty.findOne({
+        mail: updates.mail,
+        facultyId: { $ne: facultyId }
+      });
+      if (duplicate) {
+        return res.status(409).json({ success: false, message: "Email already in use by another faculty" });
+      }
     }
     if (phno) {
-        const phoneRegex = /^\d{10}$/;
-        if (!phoneRegex.test(phno)) {
-            return res.status(400).json({ success: false, message: "Phone number must be exactly 10 digits" });
-        }
-        updates.phno = phno;
+      const phoneRegex = /^\d{10}$/;
+      if (!phoneRegex.test(phno)) {
+        return res.status(400).json({ success: false, message: "Phone number must be exactly 10 digits" });
+      }
+      updates.phno = phno;
     }
 
     if (password && password.trim().length > 0) {
-        if (password.length < 6) {
-            return res.status(400).json({ success: false, message: "Password must be at least 6 characters" });
-        }
-        const salt = await bcrypt.genSalt(10);
-        updates.password = await bcrypt.hash(password, salt);
+      if (password.length < 6) {
+        return res.status(400).json({ success: false, message: "Password must be at least 6 characters" });
+      }
+      const salt = await bcrypt.genSalt(10);
+      updates.password = await bcrypt.hash(password, salt);
     }
 
     if (req.file) {
@@ -257,19 +252,19 @@ export const updateFaculty = async (req, res) => {
         });
         updates.image = uploadResult.secure_url;
       } catch (uploadError) {
-         console.error("Cloudinary Error:", uploadError);
-         return res.status(500).json({ success: false, message: "Image upload failed" });
+        console.error("Cloudinary Error:", uploadError);
+        return res.status(500).json({ success: false, message: "Image upload failed" });
       }
     }
 
     const updatedFaculty = await Faculty.findOneAndUpdate(
-      { facultyId: facultyId }, 
+      { facultyId: facultyId },
       { $set: updates },
       { new: true, runValidators: true }
     );
 
     if (!updatedFaculty) {
-        return res.status(404).json({ success: false, message: "Faculty member not found" });
+      return res.status(404).json({ success: false, message: "Faculty member not found" });
     }
 
     // 📝 Log Update
@@ -281,15 +276,15 @@ export const updateFaculty = async (req, res) => {
       metadata: { facultyId }
     });
 
-    res.json({ 
-        success: true, 
-        message: "Profile updated successfully", 
-        faculty: {
-            name: updatedFaculty.name,
-            facultyId: updatedFaculty.facultyId,
-            image: updatedFaculty.image,
-            email: updatedFaculty.mail
-        }
+    res.json({
+      success: true,
+      message: "Profile updated successfully",
+      faculty: {
+        name: updatedFaculty.name,
+        facultyId: updatedFaculty.facultyId,
+        image: updatedFaculty.image,
+        email: updatedFaculty.mail
+      }
     });
 
   } catch (err) {
@@ -322,9 +317,9 @@ export const deleteFacultyById = async (req, res) => {
       metadata: { facultyId }
     });
 
-    res.json({ 
-      success: true, 
-      message: `Faculty ${deletedFaculty.name} and their schedule deleted successfully.` 
+    res.json({
+      success: true,
+      message: `Faculty ${deletedFaculty.name} and their schedule deleted successfully.`
     });
 
   } catch (err) {
@@ -339,24 +334,24 @@ export const deleteFacultyById = async (req, res) => {
 export const addScheduleSlot = async (req, res) => {
   try {
     const facultyId = req.userId;
-    const { 
-      day, branch, year, section, subject, room, type, batch, 
-      startTime, endTime, periodIndex 
+    const {
+      day, branch, year, section, subject, room, type, batch,
+      startTime, endTime, periodIndex
     } = req.body;
 
-    const newStart = timeToMinutes(startTime); 
-    const newEnd = timeToMinutes(endTime); 
+    const newStart = timeToMinutes(startTime);
+    const newEnd = timeToMinutes(endTime);
 
     // 1. Personal Conflict Check (Same faculty member)
     const scheduleDoc = await FacultySchedule.findOne({ faculty: facultyId }).lean();
     if (scheduleDoc && scheduleDoc.timetable) {
-      const daySlots = scheduleDoc.timetable.filter(s => 
+      const daySlots = scheduleDoc.timetable.filter(s =>
         s.day.toLowerCase().trim() === day.toLowerCase().trim()
       );
 
       for (const slot of daySlots) {
-        const existingStart = timeToMinutes(slot.startTime); 
-        const existingEnd = timeToMinutes(slot.endTime); 
+        const existingStart = timeToMinutes(slot.startTime);
+        const existingEnd = timeToMinutes(slot.endTime);
 
         if (newStart < existingEnd && newEnd > existingStart) {
           return res.status(409).json({
@@ -436,8 +431,8 @@ export const addScheduleSlot = async (req, res) => {
       room: type === 'Leisure' ? 'N/A' : room,
       type,
       batch: type === 'Lab' ? Number(batch) : null,
-      startTime, 
-      endTime,   
+      startTime,
+      endTime,
       periodIndex: Number(periodIndex)
     };
 
@@ -501,10 +496,10 @@ export const deleteSchedule = async (req, res) => {
 ============================ */
 export const updateFacultyProfile = async (req, res) => {
   try {
-    const facultyId = req.userId; 
+    const facultyId = req.userId;
     const currentFaculty = await Faculty.findById(facultyId);
     if (!currentFaculty) {
-        return res.status(404).json({ success: false, message: "Faculty record not found" });
+      return res.status(404).json({ success: false, message: "Faculty record not found" });
     }
 
     const { name, phno, image } = req.body;
@@ -513,21 +508,21 @@ export const updateFacultyProfile = async (req, res) => {
     if (name) updates.name = name.trim();
 
     if (phno) {
-        const cleanPhno = phno.trim();
-        if (cleanPhno !== currentFaculty.phno) {
-            const phoneRegex = /^\d{10}$/;
-            if (!phoneRegex.test(cleanPhno)) {
-                return res.status(400).json({ success: false, message: "Phone number must be exactly 10 digits" });
-            }
-            const duplicate = await Faculty.findOne({ 
-                phno: cleanPhno, 
-                _id: { $ne: facultyId } 
-            });
-            if (duplicate) {
-                return res.status(409).json({ success: false, message: "Phone number already in use by another faculty" });
-            }
-            updates.phno = cleanPhno;
+      const cleanPhno = phno.trim();
+      if (cleanPhno !== currentFaculty.phno) {
+        const phoneRegex = /^\d{10}$/;
+        if (!phoneRegex.test(cleanPhno)) {
+          return res.status(400).json({ success: false, message: "Phone number must be exactly 10 digits" });
         }
+        const duplicate = await Faculty.findOne({
+          phno: cleanPhno,
+          _id: { $ne: facultyId }
+        });
+        if (duplicate) {
+          return res.status(409).json({ success: false, message: "Phone number already in use by another faculty" });
+        }
+        updates.phno = cleanPhno;
+      }
     }
 
     if (req.file) {
@@ -547,12 +542,12 @@ export const updateFacultyProfile = async (req, res) => {
         return res.status(500).json({ success: false, message: "Image upload failed" });
       }
     } else if (image) {
-        updates.image = image;
+      updates.image = image;
     }
 
     const updatedFaculty = await Faculty.findByIdAndUpdate(
-      facultyId, 
-      { $set: updates }, 
+      facultyId,
+      { $set: updates },
       { new: true, runValidators: true }
     ).select("-password");
 
@@ -563,10 +558,10 @@ export const updateFacultyProfile = async (req, res) => {
       actor: { userId: facultyId, role: 'Faculty', name: updatedFaculty.name, ipAddress: req.ip }
     });
 
-    res.json({ 
-      success: true, 
-      message: "Profile updated successfully", 
-      faculty: updatedFaculty 
+    res.json({
+      success: true,
+      message: "Profile updated successfully",
+      faculty: updatedFaculty
     });
 
   } catch (error) {
@@ -579,12 +574,12 @@ export const updateFacultyProfile = async (req, res) => {
 ============================ */
 export const markAttendance = async (req, res) => {
   try {
-    const { classId, date, attendanceData } = req.body; 
+    const { classId, date, attendanceData } = req.body;
     const facultyId = req.userId;
     const attendanceDate = normalizeDate(date);
 
     const scheduleDoc = await FacultySchedule.findOne(
-      { "timetable._id": classId }, 
+      { "timetable._id": classId },
       { "timetable.$": 1 }
     );
     if (!scheduleDoc) return res.status(404).json({ success: false, message: "Class not found" });
@@ -598,7 +593,7 @@ export const markAttendance = async (req, res) => {
       .map(r => r.studentId);
 
     const existingRecord = await Attendance.findOne({ scheduleId: classId, date: attendanceDate });
-    
+
     let isUpdate = false;
     let oldAbsentIds = [];
 
@@ -620,22 +615,22 @@ export const markAttendance = async (req, res) => {
       });
     }
 
-    const students = await Student.find({ 
-      branch: schedule.branch, 
-      year: schedule.year, 
-      section: schedule.section || schedule.batch 
+    const students = await Student.find({
+      branch: schedule.branch,
+      year: schedule.year,
+      section: schedule.section || schedule.batch
     });
 
     const bulkOps = students.map(student => {
       const studentIdStr = student._id.toString();
       const recordInRequest = attendanceData.find(r => r.studentId.toString() === studentIdStr);
-      
-      if (!recordInRequest) return null; 
+
+      if (!recordInRequest) return null;
 
       const isNowAbsent = recordInRequest.status === "Absent";
       let currentRecords = student.attendanceRecord ? JSON.parse(JSON.stringify(student.attendanceRecord)) : [];
       let subIndex = currentRecords.findIndex(r => r.subject === schedule.subject);
-      
+
       let subRec;
       if (subIndex === -1) {
         subRec = { subject: schedule.subject, totalClasses: 0, presentClasses: 0, percentage: 0 };
@@ -663,7 +658,7 @@ export const markAttendance = async (req, res) => {
 
       const globalTotal = currentRecords.reduce((acc, curr) => acc + (Number(curr.totalClasses) || 0), 0);
       const globalPresent = currentRecords.reduce((acc, curr) => acc + (Number(curr.presentClasses) || 0), 0);
-      
+
       const attendanceSummary = {
         totalClasses: globalTotal,
         presentClasses: globalPresent,
@@ -673,11 +668,11 @@ export const markAttendance = async (req, res) => {
       return {
         updateOne: {
           filter: { _id: student._id },
-          update: { 
-            $set: { 
-              attendanceRecord: currentRecords, 
-              attendanceSummary: attendanceSummary 
-            } 
+          update: {
+            $set: {
+              attendanceRecord: currentRecords,
+              attendanceSummary: attendanceSummary
+            }
           }
         }
       };
@@ -722,8 +717,8 @@ export const markAttendance = async (req, res) => {
       console.warn("[markAttendance] Telegram dispatch skipped:", tgErr.message);
     }
 
-    res.json({ 
-      success: true, 
+    res.json({
+      success: true,
       message: isUpdate ? "Attendance updated successfully!" : "Attendance saved successfully!",
       telegramDispatched: Boolean(telegramReport?.success),
       telegramMode: telegramReport?.mode || "SIMULATED"
@@ -757,10 +752,10 @@ export const changeFacultyPassword = async (req, res) => {
     }
 
     if (oldPassword === newPassword) {
-        return res.status(400).json({ success: false, message: "New password cannot be same as old" });
+      return res.status(400).json({ success: false, message: "New password cannot be same as old" });
     }
 
-    faculty.password = newPassword; 
+    faculty.password = newPassword;
     await faculty.save();
 
     // 📝 Log Password Change
@@ -796,22 +791,22 @@ export const isFacultyAuth = async (req, res) => {
 export const searchFaculty = async (req, res) => {
   try {
     const { q } = req.query;
-    
+
     if (!q || q.trim() === "") {
-        return res.json({ success: true, faculty: [] });
+      return res.json({ success: true, faculty: [] });
     }
 
     // Search by Name OR FacultyID OR Email
     // 'i' makes it case-insensitive
     const faculty = await Faculty.find({
-        $or: [
-            { name: { $regex: q, $options: "i" } },
-            { facultyId: { $regex: q, $options: "i" } },
-            { mail: { $regex: q, $options: "i" } }
-        ]
+      $or: [
+        { name: { $regex: q, $options: "i" } },
+        { facultyId: { $regex: q, $options: "i" } },
+        { mail: { $regex: q, $options: "i" } }
+      ]
     })
-    .select("name facultyId department designation image mail phno") // Select only needed fields
-    .limit(10); // Limit results for performance
+      .select("name facultyId department designation image mail phno") // Select only needed fields
+      .limit(10); // Limit results for performance
 
     res.json({ success: true, faculty });
 
@@ -831,7 +826,7 @@ export const searchFaculty = async (req, res) => {
 export const getMySchedule = async (req, res) => {
   try {
     const facultyId = req.userId;
-    
+
     // Use .lean() to skip Mongoose's heavy document hydration
     const scheduleDoc = await FacultySchedule.findOne({ faculty: facultyId }).lean();
 
@@ -842,7 +837,7 @@ export const getMySchedule = async (req, res) => {
     if (scheduleDoc && scheduleDoc.timetable) {
       // 1. Sort ONLY ONCE. 
       // JavaScript's sort is stable; the order here will be preserved in the grouped object.
-      const sortedTimetable = [...scheduleDoc.timetable].sort((a, b) => 
+      const sortedTimetable = [...scheduleDoc.timetable].sort((a, b) =>
         Number(a.periodIndex) - Number(b.periodIndex)
       );
 
@@ -854,7 +849,7 @@ export const getMySchedule = async (req, res) => {
             subject: slot.subject,
             time: `${slot.startTime} - ${slot.endTime}`,
             room: slot.room,
-            batch: slot.batch, 
+            batch: slot.batch,
             branch: slot.branch,
             type: slot.type,
             year: slot.year,
@@ -863,7 +858,7 @@ export const getMySchedule = async (req, res) => {
           });
         }
       });
-      
+
       // REDUNDANCY REMOVED: 
       // The Object.keys(grouped).forEach(day => { ... sort again ... }) is gone.
     }
@@ -921,27 +916,27 @@ export const getSectionAnalytics = async (req, res) => {
     const students = await Student.find(studentQuery).select("name rollno mail phno attendanceRecord branch year section");
 
     const analytics = students.map(student => {
-  // 🔥 FIX: Ensure we find the subject record case-insensitively
-  const subRecord = student.attendanceRecord.find(
-    r => r.subject.trim().toLowerCase() === subject.trim().toLowerCase()
-  );
-  
-  // If student has never attended this class, they have 0% but 0 total classes.
-  // We handle this to avoid "NaN" in the percentage.
-  const stats = subRecord || { totalClasses: 0, presentClasses: 0, percentage: 0 };
-  
-  return {
-    id: student._id,
-    name: student.name,
-    rollno: student.rollno,
-    phno: student.phno, // Needed for WhatsApp
-    mail: student.mail, // Needed for Email
-    percentage: Number(stats.percentage.toFixed(1)),
-    classesAttended: stats.presentClasses,
-    totalClasses: stats.totalClasses,
-    status: stats.percentage < 75 ? "Critical" : "Safe"
-  };
-});
+      // 🔥 FIX: Ensure we find the subject record case-insensitively
+      const subRecord = student.attendanceRecord.find(
+        r => r.subject.trim().toLowerCase() === subject.trim().toLowerCase()
+      );
+
+      // If student has never attended this class, they have 0% but 0 total classes.
+      // We handle this to avoid "NaN" in the percentage.
+      const stats = subRecord || { totalClasses: 0, presentClasses: 0, percentage: 0 };
+
+      return {
+        id: student._id,
+        name: student.name,
+        rollno: student.rollno,
+        phno: student.phno, // Needed for WhatsApp
+        mail: student.mail, // Needed for Email
+        percentage: Number(stats.percentage.toFixed(1)),
+        classesAttended: stats.presentClasses,
+        totalClasses: stats.totalClasses,
+        status: stats.percentage < 75 ? "Critical" : "Safe"
+      };
+    });
 
     const totalPercentage = analytics.reduce((sum, s) => sum + s.percentage, 0);
     const classAverage = analytics.length > 0 ? (totalPercentage / analytics.length).toFixed(1) : 0;
@@ -973,12 +968,12 @@ export const getAttendanceStatus = async (req, res) => {
 export const getFacultyClasses = async (req, res) => {
   try {
     const facultyId = req.userId;
-    
+
     // Fetch the single document
     const scheduleDoc = await FacultySchedule.findOne({ faculty: facultyId });
 
     if (!scheduleDoc || !scheduleDoc.timetable) {
-        return res.json({ success: true, classes: [] });
+      return res.json({ success: true, classes: [] });
     }
 
     const uniqueClasses = [];
@@ -1002,7 +997,7 @@ export const getFacultyClasses = async (req, res) => {
         });
       }
     });
-    
+
     res.json({ success: true, classes: uniqueClasses });
   } catch (error) {
     console.error("Get Classes Error:", error);
@@ -1080,13 +1075,13 @@ export const notifyDefaultersEmail = async (req, res) => {
       secure: true,
       auth: {
         user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS 
+        pass: process.env.EMAIL_PASS
       }
     });
 
     // Create an array of email promises
     const emailPromises = defaulters.map(student => {
-      const studentEmail = student.mail || student.email; 
+      const studentEmail = student.mail || student.email;
       if (!studentEmail) return Promise.reject(new Error(`No email for ${student.name || 'Student'}`));
 
       const mailOptions = {
@@ -1145,11 +1140,11 @@ export const notifyDefaultersEmail = async (req, res) => {
       metadata: { subject, sentCount, failedCount }
     });
 
-    res.status(200).json({ 
-      success: true, 
+    res.status(200).json({
+      success: true,
       sentCount,
       failedCount,
-      message: `Dispatched attendance warnings: ${sentCount} succeeded${failedCount > 0 ? `, ${failedCount} failed` : ''}.` 
+      message: `Dispatched attendance warnings: ${sentCount} succeeded${failedCount > 0 ? `, ${failedCount} failed` : ''}.`
     });
 
   } catch (error) {
@@ -1517,7 +1512,7 @@ export const getNeuralConsolidatedAttendance = async (req, res) => {
 
     students.forEach(std => {
       const isVerified = (std.rollno && verifiedRollSet.has(std.rollno.toUpperCase())) ||
-                         verifiedStudentIdSet.has(std._id.toString());
+        verifiedStudentIdSet.has(std._id.toString());
       if (hasNeuralData) {
         autoTickedAttendance[std._id] = isVerified ? "Present" : "Absent";
       } else {
@@ -1655,9 +1650,9 @@ export const resolveDispute = async (req, res) => {
     const { notificationId, attendanceId, studentId, decision, remarks } = req.body;
 
     if (!attendanceId || !studentId || !decision) {
-      return res.status(400).json({ 
-        success: false, 
-        message: "Missing required parameters: attendanceId, studentId, and decision (APPROVE/REJECT)." 
+      return res.status(400).json({
+        success: false,
+        message: "Missing required parameters: attendanceId, studentId, and decision (APPROVE/REJECT)."
       });
     }
 
@@ -1787,8 +1782,8 @@ export const resolveDispute = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: decision === 'APPROVE' 
-        ? "Dispute approved! Student attendance updated to Present." 
+      message: decision === 'APPROVE'
+        ? "Dispute approved! Student attendance updated to Present."
         : "Dispute rejected. Student remains Absent.",
       decision
     });
@@ -1798,4 +1793,4 @@ export const resolveDispute = async (req, res) => {
   }
 };
 
-
+

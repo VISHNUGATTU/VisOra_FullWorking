@@ -9,6 +9,7 @@ import { logAction } from "../configs/logger.js";
 import mongoose from "mongoose";
 import neuralService from "../services/neuralService.js";
 import telegramService from "../services/telegramService.js";
+import { getCookieOptions, getClearCookieOptions } from "../utils/authToken.js";
 
 /* ============================
    LOGIN ADMIN
@@ -62,12 +63,7 @@ export const loginAdmin = async (req, res) => {
       { expiresIn: "7d" }
     );
 
-    res.cookie("token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production", 
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
-      maxAge: 7 * 24 * 60 * 60 * 1000, 
-    });
+    res.cookie("token", token, getCookieOptions());
 
     // 📝 Log Success
     await logAction({
@@ -81,6 +77,7 @@ export const loginAdmin = async (req, res) => {
       success: true,
       message: "Admin login successful",
       role: "admin",
+      token,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -93,7 +90,10 @@ export const loginAdmin = async (req, res) => {
 export const isAdminAuth = async (req, res) => {
   try {
     const admin = await Admin.findById(req.userId).select("-password1 -password2");
-    if (!admin) return res.json({ success: false, message: "Admin not found" });
+    if (!admin) {
+      res.clearCookie("token", getClearCookieOptions());
+      return res.status(401).json({ success: false, message: "Admin session no longer valid" });
+    }
 
     return res.json({ success: true, admin });
   } catch (error) {
@@ -113,11 +113,7 @@ export const logoutAdmin = async (req, res) => {
       actor: { userId: req.userId, role: 'Admin', ipAddress: req.ip }
     });
 
-    res.clearCookie("token", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
-    });
+    res.clearCookie("token", getClearCookieOptions());
     return res.json({ success: true, message: "Logout successful" });
   } catch (error) {
     return res.json({ success: false, message: error.message });
@@ -129,12 +125,12 @@ export const logoutAdmin = async (req, res) => {
 ============================ */
 export const updateAdminProfile = async (req, res) => {
   try {
-    const adminId = req.userId; 
+    const adminId = req.userId;
 
     if (!adminId) {
-        return res.status(401).json({ success: false, message: "Unauthorized: User ID missing" });
+      return res.status(401).json({ success: false, message: "Unauthorized: User ID missing" });
     }
-    
+
     const admin = await Admin.findById(adminId);
     if (!admin) {
       return res.status(404).json({ success: false, message: "Admin account not found" });
@@ -145,33 +141,33 @@ export const updateAdminProfile = async (req, res) => {
     if (name) admin.name = name.trim();
 
     if (phone) {
-        const cleanPhone = phone.trim();
-        if (cleanPhone !== admin.phone) {
-            const phoneRegex = /^\d{10}$/;
-            if (!phoneRegex.test(cleanPhone)) {
-                return res.status(400).json({ success: false, message: "Phone number must be exactly 10 digits" });
-            }
-            const phoneExists = await Admin.findOne({ phone: cleanPhone, _id: { $ne: adminId } });
-            if (phoneExists) {
-                return res.status(409).json({ success: false, message: "Phone number already in use" });
-            }
-            admin.phone = cleanPhone;
+      const cleanPhone = phone.trim();
+      if (cleanPhone !== admin.phone) {
+        const phoneRegex = /^\d{10}$/;
+        if (!phoneRegex.test(cleanPhone)) {
+          return res.status(400).json({ success: false, message: "Phone number must be exactly 10 digits" });
         }
+        const phoneExists = await Admin.findOne({ phone: cleanPhone, _id: { $ne: adminId } });
+        if (phoneExists) {
+          return res.status(409).json({ success: false, message: "Phone number already in use" });
+        }
+        admin.phone = cleanPhone;
+      }
     }
 
     if (mail) {
-        const cleanMail = mail.trim().toLowerCase();
-        if (cleanMail !== admin.mail) {
-             const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-             if (!emailRegex.test(cleanMail)) {
-                return res.status(400).json({ success: false, message: "Invalid email format" });
-             }
-             const emailExists = await Admin.findOne({ mail: cleanMail, _id: { $ne: adminId } });
-             if (emailExists) {
-                 return res.status(409).json({ success: false, message: "Email already in use" });
-             }
-             admin.mail = cleanMail;
+      const cleanMail = mail.trim().toLowerCase();
+      if (cleanMail !== admin.mail) {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(cleanMail)) {
+          return res.status(400).json({ success: false, message: "Invalid email format" });
         }
+        const emailExists = await Admin.findOne({ mail: cleanMail, _id: { $ne: adminId } });
+        if (emailExists) {
+          return res.status(409).json({ success: false, message: "Email already in use" });
+        }
+        admin.mail = cleanMail;
+      }
     }
 
     if (req.file) {
@@ -203,8 +199,8 @@ export const updateAdminProfile = async (req, res) => {
     });
 
     const adminData = admin.toObject();
-    delete adminData.password1; 
-    delete adminData.password2; 
+    delete adminData.password1;
+    delete adminData.password2;
 
     return res.json({ success: true, message: "Profile updated successfully", admin: adminData });
 
@@ -225,7 +221,7 @@ export const verifyAdminPassword = async (req, res) => {
       return res.status(400).json({ success: false, message: "Password required" });
     }
 
-    const admin = await Admin.findById(req.userId); 
+    const admin = await Admin.findById(req.userId);
     if (!admin) {
       return res.status(404).json({ success: false, message: "Admin not found" });
     }
@@ -253,7 +249,7 @@ export const verifyAdminPassword = async (req, res) => {
    VERIFY DUAL PASSWORDS (SENSITIVE)
 ============================ */
 export const verifyAdminPasswords = async (req, res) => {
-  const { passwordOne, passwordTwo } = req.body; 
+  const { passwordOne, passwordTwo } = req.body;
 
   try {
     const adminId = req.userId;
@@ -267,8 +263,8 @@ export const verifyAdminPasswords = async (req, res) => {
     const isMatch2 = await bcrypt.compare(passwordTwo, admin.password2);
 
     if (!isMatch1 || !isMatch2) {
-       // 📝 Log failure
-       await logAction({
+      // 📝 Log failure
+      await logAction({
         actionType: 'SENSITIVE_AUTH_FAILURE',
         title: 'Dual Password Verification Failed',
         actor: { userId: admin._id, role: 'Admin', name: admin.name },
@@ -295,7 +291,7 @@ export const verifyAdminPasswords = async (req, res) => {
    PROMOTE STUDENTS
 ============================ */
 export const promoteStudents = async (req, res) => {
-  const { targetYear } = req.body; 
+  const { targetYear } = req.body;
 
   if (![1, 2, 3, 4].includes(targetYear)) {
     return res.status(400).json({ success: false, message: "Invalid year selected." });
@@ -307,11 +303,11 @@ export const promoteStudents = async (req, res) => {
 
     if (targetYear === 4) {
       result = await Student.updateMany(
-        { year: 4, isGraduated: false }, 
+        { year: 4, isGraduated: false },
         { $set: { year: 5, isGraduated: true } }
       );
       message = `Graduated ${result.modifiedCount} Final Year students.`;
-    } 
+    }
     else {
       result = await Student.updateMany(
         { year: targetYear, isGraduated: false },
@@ -353,27 +349,29 @@ export const getDashboardStats = async (req, res) => {
     // 2. Get today's classes count
     const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     const today = days[new Date().getDay()];
-    
+
     // Aggregation: Sum up the 'timetable' array length where day === today
     const activeClassesResult = await FacultySchedule.aggregate([
-        // Stage 1: Filter documents that have AT LEAST ONE class today (Optimization)
-        { $match: { "timetable.day": today } },
-        
-        // Stage 2: Filter the array to only keep today's slots and count them
-        { $project: {
-            count: {
-                $size: {
-                    $filter: {
-                        input: "$timetable",
-                        as: "slot",
-                        cond: { $eq: ["$$slot.day", today] }
-                    }
-                }
+      // Stage 1: Filter documents that have AT LEAST ONE class today (Optimization)
+      { $match: { "timetable.day": today } },
+
+      // Stage 2: Filter the array to only keep today's slots and count them
+      {
+        $project: {
+          count: {
+            $size: {
+              $filter: {
+                input: "$timetable",
+                as: "slot",
+                cond: { $eq: ["$$slot.day", today] }
+              }
             }
-        }},
-        
-        // Stage 3: Sum up the counts from all faculty
-        { $group: { _id: null, total: { $sum: "$count" } } }
+          }
+        }
+      },
+
+      // Stage 3: Sum up the counts from all faculty
+      { $group: { _id: null, total: { $sum: "$count" } } }
     ]);
 
     const activeClasses = activeClassesResult.length > 0 ? activeClassesResult[0].total : 0;
@@ -382,7 +380,7 @@ export const getDashboardStats = async (req, res) => {
       activeClasses: activeClasses,
       totalStudents: totalStudents,
       totalFaculty: totalFaculty,
-      pendingApprovals: 0 
+      pendingApprovals: 0
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -392,9 +390,9 @@ export const getDashboardStats = async (req, res) => {
 export const getSystemHealth = async (req, res) => {
   try {
     const start = Date.now();
-    
+
     if (mongoose.connection.readyState !== 1) {
-       throw new Error("Database not connected");
+      throw new Error("Database not connected");
     }
 
     await mongoose.connection.db.admin().ping();
@@ -415,16 +413,16 @@ export const getSystemHealth = async (req, res) => {
     // We send a flat object for easy access
     res.status(200).json({
       success: true,
-      database: 'connected', 
-      latency: latency, 
+      database: 'connected',
+      latency: latency,
       aiEngine: aiStatus,
       telegramBot: telegramMode,
       patentRef: '202641036876'
     });
   } catch (error) {
-    res.status(500).json({ 
-      success: false, 
-      database: 'disconnected', 
+    res.status(500).json({
+      success: false,
+      database: 'disconnected',
       latency: 0,
       aiEngine: 'offline',
       telegramBot: 'offline'
@@ -537,8 +535,8 @@ export const getComprehensiveAnalytics = async (req, res) => {
     ]);
 
     // Format average attendance (handle edge case if DB is empty)
-    const avgAttendance = avgAttendanceResult.length > 0 
-      ? parseFloat(avgAttendanceResult[0].average.toFixed(1)) 
+    const avgAttendance = avgAttendanceResult.length > 0
+      ? parseFloat(avgAttendanceResult[0].average.toFixed(1))
       : 0;
 
     // 2. Population Distribution
@@ -550,15 +548,15 @@ export const getComprehensiveAnalytics = async (req, res) => {
     // 3. Department / Branch Ratios
     // Students group by 'branch', Faculty groups by 'department'
     const studentBranchStats = await Student.aggregate([
-      { 
-        $group: { 
-          _id: "$branch", 
+      {
+        $group: {
+          _id: "$branch",
           students: { $sum: 1 },
-          avgAttendance: { $avg: "$attendanceSummary.percentage" } 
-        } 
+          avgAttendance: { $avg: "$attendanceSummary.percentage" }
+        }
       }
     ]);
-    
+
     const facultyDeptStats = await Faculty.aggregate([
       { $group: { _id: "$department", faculty: { $sum: 1 } } }
     ]);
@@ -580,7 +578,7 @@ export const getComprehensiveAnalytics = async (req, res) => {
       { $group: { _id: "$year", count: { $sum: 1 } } },
       { $sort: { _id: 1 } } // Sort Year 1 to 4
     ]);
-    
+
     const yearDistribution = yearStats.map(stat => ({
       name: `Year ${stat._id}`,
       value: stat.count
@@ -646,9 +644,9 @@ export const getExportData = async (req, res) => {
 
     const formatted = students.map(s => {
       const percentage = s.attendanceSummary?.percentage ?? (
-        s.attendanceRecord?.length > 0 
-          ? (s.attendanceRecord.reduce((acc, r) => acc + (r.presentClasses || 0), 0) / 
-             Math.max(1, s.attendanceRecord.reduce((acc, r) => acc + (r.totalClasses || 0), 0))) * 100
+        s.attendanceRecord?.length > 0
+          ? (s.attendanceRecord.reduce((acc, r) => acc + (r.presentClasses || 0), 0) /
+            Math.max(1, s.attendanceRecord.reduce((acc, r) => acc + (r.totalClasses || 0), 0))) * 100
           : 0
       );
 
@@ -686,4 +684,4 @@ export const getExportData = async (req, res) => {
     console.error("[getExportData] Error:", error);
     res.status(500).json({ success: false, message: error.message });
   }
-};
+};

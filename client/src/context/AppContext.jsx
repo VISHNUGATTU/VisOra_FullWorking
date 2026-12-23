@@ -5,7 +5,7 @@ import axios from "axios";
 
 export const AppContext = createContext();
 
-// ✅ Global Config
+// Global Axios Config
 axios.defaults.withCredentials = true;
 const backendUrl =
   import.meta.env.VITE_API_URL ||
@@ -16,95 +16,115 @@ const backendUrl =
     : "http://localhost:6446");
 axios.defaults.baseURL = backendUrl;
 
+// Restore Bearer token header immediately if stored (supports cross-origin Vercel -> Render when 3P cookies are blocked)
+const savedToken = typeof window !== "undefined" ? sessionStorage.getItem("visora_token") : null;
+if (savedToken) {
+  axios.defaults.headers.common["Authorization"] = `Bearer ${savedToken}`;
+}
+
 export const AppContextProvider = ({ children }) => {
   const navigate = useNavigate();
 
   const [user, setUser] = useState({ token: null, role: null });
   const [authReady, setAuthReady] = useState(false);
-  
-  // ✅ STATE FOR ADMIN & FACULTY
+
   const [adminInfo, setAdminInfo] = useState(null);
-  const [facultyInfo, setFacultyInfo] = useState(null); // <--- ADDED THIS
+  const [facultyInfo, setFacultyInfo] = useState(null);
   const [studentInfo, setStudentInfo] = useState(null);
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [profileOpen, setProfileOpen] = useState(false);
 
-  // ✅ 1. Check Auth (Updated to handle Faculty)
-const checkAuth = useCallback(async () => {
-  try {
-    const role = sessionStorage.getItem("role");
-    
-    // 1. CRITICAL: Clear all previous user data immediately 
-    // to prevent "leaking" data between sessions
+  const clearClientSession = useCallback(() => {
+    sessionStorage.removeItem("role");
+    sessionStorage.removeItem("visora_token");
+    delete axios.defaults.headers.common["Authorization"];
+    setUser({ token: null, role: null });
     setAdminInfo(null);
     setFacultyInfo(null);
     setStudentInfo(null);
+  }, []);
 
-    if (!role) {
-      setUser({ token: null, role: null }); // Reset user state too
-      setAuthReady(true);
-      return;
-    }
+  const checkAuth = useCallback(async (overrideRole = null, overrideToken = null) => {
+    try {
+      const role = overrideRole || sessionStorage.getItem("role");
+      const storedToken = overrideToken || sessionStorage.getItem("visora_token");
 
-    const { data } = await axios.get(`/api/${role}/is-auth`);
-
-    if (data.success) {
-      setUser({ token: "cookie-auth", role });
-      
-      // 2. Set only the relevant info for the current role
-      if (role === "admin" && data.admin) {
-        setAdminInfo(data.admin);
-      } else if (role === "faculty" && data.faculty) {
-        setFacultyInfo(data.faculty);
-      } else if (role === "student" && data.student) {
-        // Ensure student info is also handled if your API returns it
-        setStudentInfo(data.student);
+      if (storedToken) {
+        axios.defaults.headers.common["Authorization"] = `Bearer ${storedToken}`;
       }
 
-    } else {
-      setUser({ token: null, role: null });
-      sessionStorage.removeItem("role");
-    }
-  } catch (error) {
-    console.error("Auth check error:", error);
-    setUser({ token: null, role: null });
-    // Clear everything on error for security
-    setAdminInfo(null);
-    setFacultyInfo(null);
-    setStudentInfo(null);
-  } finally {
-    setAuthReady(true);
-  }
-}, []);
+      setAdminInfo(null);
+      setFacultyInfo(null);
+      setStudentInfo(null);
 
-  // ✅ 2. Run checkAuth on mount
+      if (!role) {
+        setUser({ token: null, role: null });
+        setAuthReady(true);
+        return false;
+      }
+
+      const { data } = await axios.get(`/api/${role}/is-auth`, {
+        withCredentials: true,
+        headers: storedToken ? { Authorization: `Bearer ${storedToken}` } : undefined,
+      });
+
+      if (data.success) {
+        setUser({ token: storedToken || "cookie-auth", role });
+
+        if (role === "admin" && data.admin) {
+          setAdminInfo(data.admin);
+        } else if (role === "faculty" && data.faculty) {
+          setFacultyInfo(data.faculty);
+        } else if (role === "student" && data.student) {
+          setStudentInfo(data.student);
+        }
+        return true;
+      } else {
+        clearClientSession();
+        return false;
+      }
+    } catch (error) {
+      const status = error?.response?.status;
+      // 401/403/404 means session expired, cleared DB, or stale browser storage — reset cleanly without alarming noise
+      if (status !== 401 && status !== 403 && status !== 404) {
+        console.error("Auth check error:", error);
+      }
+      clearClientSession();
+      return false;
+    } finally {
+      setAuthReady(true);
+    }
+  }, [clearClientSession]);
+
   useEffect(() => {
     checkAuth();
   }, [checkAuth]);
 
-  // ✅ Manual login helper (Updated)
   const login = (role, token, data = null) => {
     sessionStorage.setItem("role", role);
-    setUser({ token, role });
-    
+    if (token && token !== "cookie-auth") {
+      sessionStorage.setItem("visora_token", token);
+      axios.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+    }
+    setUser({ token: token || "cookie-auth", role });
+
     if (role === "admin" && data) setAdminInfo(data);
-    if (role === "faculty" && data) setFacultyInfo(data); // <--- Added
-    
+    if (role === "faculty" && data) setFacultyInfo(data);
+    if (role === "student" && data) setStudentInfo(data);
+
     setAuthReady(true);
   };
 
   const logout = async () => {
     const role = sessionStorage.getItem("role");
     try {
-      if(role) await axios.post(`/api/${role}/logout`);
+      if (role) await axios.post(`/api/${role}/logout`);
     } catch (error) {
       console.error(error);
     } finally {
       sessionStorage.clear();
-      setUser({ token: null, role: null });
-      setAdminInfo(null);
-      setFacultyInfo(null); // <--- Clear faculty info
+      clearClientSession();
       toast.success("Logged out");
       navigate("/portal");
     }
@@ -122,21 +142,18 @@ const checkAuth = useCallback(async () => {
         setSidebarOpen,
         profileOpen,
         setProfileOpen,
-        
-        // Admin
+
         adminInfo,
         setAdminInfo,
-        
-        // ✅ Faculty (Exported!)
+
         facultyInfo,
         setFacultyInfo,
-        
-        // Student
+
         studentInfo,
         setStudentInfo,
 
         axios,
-        backendUrl
+        backendUrl,
       }}
     >
       {children}

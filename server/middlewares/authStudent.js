@@ -1,12 +1,12 @@
 import jwt from "jsonwebtoken";
 import Student from "../models/Student.js";
+import { extractAuthToken, getClearCookieOptions } from "../utils/authToken.js";
 
 export const studentAuth = async (req, res, next) => {
   try {
-    const { token } = req.cookies; // Clean destructuring
+    const token = extractAuthToken(req);
 
     if (!token) {
-      // 🚩 CHANGE: Use 401 status so Axios 'catch' block triggers
       return res.status(401).json({ success: false, message: "Not authorized. Please login." });
     }
 
@@ -16,32 +16,23 @@ export const studentAuth = async (req, res, next) => {
       return res.status(403).json({ success: false, message: "Access Denied: Students only" });
     }
 
-    // 🔥 REDUNDANCY FIX: Use .select("-password") and .lean()
-    // This makes the query much faster and safer
     const student = await Student.findById(decoded.id).select("-password").lean();
-    
+
     if (!student) {
-      return res.status(404).json({ success: false, message: "Student account not found" });
+      res.clearCookie("token", getClearCookieOptions());
+      return res.status(401).json({ success: false, message: "Student session no longer valid. Please login again." });
     }
 
-    // Attach to request
-    req.userId = student._id.toString(); 
-    req.student = student; // Attach full student object (No need to fetch again in Profile)
+    req.userId = student._id.toString();
+    req.student = student;
 
-    // 🔥 CONSISTENCY: Same path logic as FacultyAuth
     if (req.path === "/is-auth" || req.path.endsWith("/is-auth")) {
       return res.json({ success: true, student });
     }
 
     next();
   } catch (error) {
-    console.error("Student Auth Error:", error.message);
-    // Clear cookie with matching production attributes if token is corrupted/expired
-    res.clearCookie("token", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
-    });
+    res.clearCookie("token", getClearCookieOptions());
     return res.status(401).json({ success: false, message: "Session expired" });
   }
 };
