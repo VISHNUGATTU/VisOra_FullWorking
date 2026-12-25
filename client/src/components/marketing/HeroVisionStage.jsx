@@ -1,68 +1,194 @@
 import React, { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
-  Activity,
   CheckCircle2,
   Cpu,
   HeartPulse,
+  ScanFace,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
-  Wifi,
 } from "lucide-react";
 
-const LIVE_FEED_EVENTS = [
+const DEMO_SUBJECTS = [
   {
-    id: 1,
+    id: "ananya",
     name: "Ananya Reddy",
+    shortName: "Ananya",
     roll: "23071A6201",
-    badge: "99.4% Match · 74 BPM",
+    dept: "CSE · Year 3",
+    photo: "/demo-faces/student-1.jpg",
+    matchPct: 99.4,
+    bpm: "74 BPM",
+    temp: "36.6°C",
+    snr: "4.4 dB",
+    latency: "1.14 ms",
+    status: "VERIFIED PRESENT",
+    spoof: false,
     tone: "emerald",
+    landmarks: [
+      { cx: 39, cy: 40 },
+      { cx: 63, cy: 38 },
+      { cx: 52, cy: 52 },
+      { cx: 43, cy: 64 },
+      { cx: 61, cy: 63 },
+    ],
   },
   {
-    id: 2,
+    id: "karthik",
     name: "Karthik Varma",
+    shortName: "Karthik",
     roll: "23071A6208",
-    badge: "98.9% Match · 71 BPM",
+    dept: "AI & DS · Year 3",
+    photo: "/demo-faces/student-2.jpg",
+    matchPct: 98.9,
+    bpm: "71 BPM",
+    temp: "36.4°C",
+    snr: "4.1 dB",
+    latency: "1.18 ms",
+    status: "VERIFIED PRESENT",
+    spoof: false,
     tone: "cyan",
+    landmarks: [
+      { cx: 38, cy: 52 },
+      { cx: 62, cy: 52 },
+      { cx: 50, cy: 64 },
+      { cx: 41, cy: 76 },
+      { cx: 59, cy: 76 },
+    ],
   },
   {
-    id: 3,
-    name: "Phone Replay Blocked",
+    id: "divya",
+    name: "Divya Nair",
+    shortName: "Divya",
+    roll: "23071A6219",
+    dept: "ECE · Year 2",
+    photo: "/demo-faces/student-3.jpg",
+    matchPct: 97.8,
+    bpm: "76 BPM",
+    temp: "36.5°C",
+    snr: "3.9 dB",
+    latency: "1.21 ms",
+    status: "LATE · 18m DWELL",
+    spoof: false,
+    tone: "blue",
+    landmarks: [
+      { cx: 42, cy: 38 },
+      { cx: 57, cy: 38 },
+      { cx: 50, cy: 46 },
+      { cx: 44, cy: 54 },
+      { cx: 56, cy: 54 },
+    ],
+  },
+  {
+    id: "spoof",
+    name: "Phone Replay Attack",
+    shortName: "Spoof Test",
     roll: "PAD VETO",
-    badge: "Flat rPPG · Spoof Denied",
+    dept: "Screen Spoof Blocked",
+    photo: "/demo-faces/spoof-phone.jpg",
+    matchPct: 12.4,
+    bpm: "0 BPM",
+    temp: "29.1°C",
+    snr: "0.3 dB",
+    latency: "0.94 ms",
+    status: "SPOOF BLOCKED",
+    spoof: true,
     tone: "rose",
+    landmarks: [
+      { cx: 42, cy: 42 },
+      { cx: 59, cy: 40 },
+      { cx: 51, cy: 53 },
+      { cx: 44, cy: 64 },
+      { cx: 58, cy: 63 },
+    ],
   },
 ];
 
 /**
- * Above-the-fold animated Autonomous Vision HUD stage for the Marketing Split Hero.
- * Visually communicates multi-face classroom recognition, rPPG anti-spoofing, and
- * sub-millisecond FAISS verification within 1 second — clean, disciplined, zero clutter.
+ * Live photorealistic face-scanning HUD stage for the Split Executive Hero.
+ * Displays real generated/curated portraits from /demo-faces/ with an animated optical
+ * laser sweep, 5-point SCRFD facial landmarks, live match % count-up animation, and rPPG pulse wave.
  */
 const HeroVisionStage = () => {
-  const [pulseIdx, setPulseIdx] = useState(0);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [userLocked, setUserLocked] = useState(false);
+  const [displayPct, setDisplayPct] = useState(DEMO_SUBJECTS[0].matchPct);
+  const [scanPhase, setScanPhase] = useState("LOCKED");
 
+  const subject = DEMO_SUBJECTS[activeIdx];
+
+  // Auto-cycle smoothly across all 4 subjects until visitor clicks one
   useEffect(() => {
+    if (userLocked) return;
     const timer = setInterval(() => {
-      setPulseIdx((prev) => (prev + 1) % LIVE_FEED_EVENTS.length);
-    }, 3200);
+      setActiveIdx((prev) => (prev + 1) % DEMO_SUBJECTS.length);
+    }, 4200);
     return () => clearInterval(timer);
-  }, []);
+  }, [userLocked]);
 
-  const activeEvent = LIVE_FEED_EVENTS[pulseIdx];
+  // Animated match % count-up each time active subject changes
+  useEffect(() => {
+    setScanPhase("SCANNING");
+    const target = subject.matchPct;
+    const startVal = subject.spoof ? 48.0 : 62.0;
+    const duration = 680;
+    const startTime = performance.now();
+    let rafId;
+
+    const tick = (now) => {
+      const progress = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const val = startVal + (target - startVal) * eased;
+      setDisplayPct(Number(val.toFixed(1)));
+      if (progress < 1) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        setScanPhase("LOCKED");
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [activeIdx, subject.matchPct, subject.spoof]);
+
+  const handleSelect = (idx) => {
+    setUserLocked(true);
+    setActiveIdx(idx);
+  };
+
+  const isSpoof = subject.spoof;
+  const accentRing = isSpoof
+    ? "border-rose-400/70"
+    : subject.tone === "cyan"
+    ? "border-cyan-400/75"
+    : subject.tone === "blue"
+    ? "border-blue-400/75"
+    : "border-emerald-400/75";
+
+  const accentBeam = isSpoof
+    ? "via-rose-400 shadow-[0_0_20px_rgba(251,113,133,0.95)]"
+    : "via-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.95)]";
+
+  const accentBar = isSpoof
+    ? "from-rose-600 to-rose-400"
+    : "from-[#312E81] via-[#2563EB] to-[#10B981]";
 
   return (
-    <div className="relative mx-auto w-full max-w-[560px]">
-      {/* Ambient Kinetic Iris Chromatic Backglow */}
+    <div className="relative mx-auto w-full max-w-[570px]">
+      {/* Subtle Chromatic Ambient Halo */}
       <div
         aria-hidden="true"
-        className="animate-aura-pulse pointer-events-none absolute -inset-4 rounded-[34px] bg-gradient-to-tr from-[#312E81]/35 via-[#2563EB]/25 to-[#06B6D4]/30 blur-2xl"
+        className={`animate-aura-pulse pointer-events-none absolute -inset-4 rounded-[34px] bg-gradient-to-tr blur-2xl transition-colors duration-500 ${
+          isSpoof
+            ? "from-rose-600/30 via-[#312E81]/30 to-rose-500/25"
+            : "from-[#312E81]/35 via-[#2563EB]/25 to-[#06B6D4]/30"
+        }`}
       />
 
-      {/* Main Midnight Sapphire Vision Console Frame */}
-      <div className="visora-dark-hero relative overflow-hidden rounded-[28px] border border-white/15 p-4 text-white shadow-[0_32px_80px_-20px_rgba(6,12,29,0.55)] sm:p-5">
-        {/* Top HUD Status Bar */}
+      {/* Midnight Sapphire Optical Scanner Console */}
+      <div className="visora-dark-hero relative overflow-hidden rounded-[28px] border border-white/15 p-4 text-white shadow-[0_32px_80px_-20px_rgba(6,12,29,0.58)] sm:p-5">
+        {/* Top Camera Bar */}
         <div className="mb-4 flex items-center justify-between gap-2 border-b border-white/10 pb-3">
           <div className="flex items-center gap-2.5">
             <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-cyan-400/30 bg-white/[0.06] p-1">
@@ -70,197 +196,264 @@ const HeroVisionStage = () => {
             </div>
             <div>
               <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-cyan-300">
-                CAM-04 · LECTURE HALL A
+                VISORA NEURAL HUD · CAM-04
               </p>
-              <p className="text-[10px] text-slate-400">4K RTSP Stream · SAHI Tiling Active</p>
+              <p className="text-[10px] text-slate-400">
+                Live ArcFace 512D + Capillary rPPG Verification
+              </p>
             </div>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-emerald-300">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] font-bold uppercase transition-colors ${
+              isSpoof
+                ? "border-rose-400/35 bg-rose-500/20 text-rose-300"
+                : "border-emerald-400/30 bg-emerald-500/15 text-emerald-300"
+            }`}
+          >
             <span className="relative flex h-2 w-2">
-              <span className="visora-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-70" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+              <span
+                className={`visora-ping absolute inline-flex h-full w-full rounded-full opacity-70 ${
+                  isSpoof ? "bg-rose-400" : "bg-emerald-400"
+                }`}
+              />
+              <span
+                className={`relative inline-flex h-2 w-2 rounded-full ${
+                  isSpoof ? "bg-rose-400" : "bg-emerald-400"
+                }`}
+              />
             </span>
-            LIVE AUDIT
+            {scanPhase === "SCANNING" ? "SCANNING..." : isSpoof ? "PAD VETO" : "LIVE LOCK"}
           </span>
         </div>
 
-        {/* Interactive Optical Camera Viewport */}
-        <div className="relative h-[250px] overflow-hidden rounded-2xl border border-cyan-400/20 bg-[#050A18] sm:h-[268px]">
-          {/* Precision Optical Grid */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-25"
-            style={{
-              backgroundImage:
-                "linear-gradient(rgba(34,211,238,0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,0.22) 1px, transparent 1px)",
-              backgroundSize: "32px 32px",
-            }}
-          />
+        {/* Main 2-Column Live Face Scan Area */}
+        <div className="grid gap-4 sm:grid-cols-[0.94fr_1.06fr] sm:items-stretch">
+          {/* LEFT: Photorealistic Live Scanning Portrait Viewport */}
+          <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-white/15 bg-[#050A18] sm:aspect-auto sm:min-h-[258px]">
+            <motion.img
+              key={subject.id}
+              src={subject.photo}
+              alt={subject.name}
+              initial={{ opacity: 0.35, scale: 1.03 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              className="h-full w-full object-cover object-center"
+            />
 
-          {/* Subtle Central Kinetic Iris Watermark Reticle */}
-          <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-            <div className="visora-shutter-orbit h-44 w-44 rounded-full border border-dashed border-cyan-400/15" />
-            <div className="visora-shutter-orbit-reverse absolute inset-5 rounded-full border border-blue-400/15" />
-          </div>
+            {/* Subtle Dark Optical Vignette */}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060C1D]/85 via-transparent to-[#060C1D]/35" />
 
-          {/* Animated Optical Laser Scan Sweep */}
-          <motion.div
-            aria-hidden="true"
-            animate={{ top: ["4%", "92%", "4%"] }}
-            transition={{ duration: 4.8, repeat: Infinity, ease: "easeInOut" }}
-            className="pointer-events-none absolute inset-x-0 z-20 h-[2px] bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_18px_rgba(34,211,238,0.95)]"
-          />
-
-          {/* Simulated Multi-Student Biometric Lock Targets */}
-          {/* Target 1: Verified Present (Left-Upper) */}
-          <motion.div
-            animate={{ y: [0, -3, 0] }}
-            transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute left-[8%] top-[18%] z-10 w-[132px] rounded-xl border border-emerald-400/55 bg-emerald-500/[0.08] p-2.5 backdrop-blur-sm"
-          >
-            <CornerBrackets color="border-emerald-400" />
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[9px] font-bold text-emerald-300">ID #01</span>
-              <CheckCircle2 size={12} className="text-emerald-400" />
-            </div>
-            {/* Stylized Abstract Silhouette Head & Biometric Landmarks */}
-            <div className="my-2 flex items-center justify-center">
-              <div className="relative flex h-11 w-11 items-center justify-center rounded-full border border-emerald-400/40 bg-emerald-500/10">
-                <svg viewBox="0 0 40 40" className="h-8 w-8" fill="none">
-                  <circle cx="20" cy="15" r="6.5" stroke="#34D399" strokeWidth="1.6" />
-                  <path d="M9 33 C11 26, 29 26, 31 33" stroke="#34D399" strokeWidth="1.6" strokeLinecap="round" />
-                  <circle cx="17.5" cy="14.5" r="1.1" fill="#A7F3D0" />
-                  <circle cx="22.5" cy="14.5" r="1.1" fill="#A7F3D0" />
-                  <circle cx="20" cy="17.8" r="0.9" fill="#34D399" />
-                </svg>
-              </div>
-            </div>
-            <p className="truncate text-[10px] font-bold text-white">Ananya R.</p>
-            <p className="font-mono text-[9px] text-emerald-300">99.4% · 74 BPM</p>
-          </motion.div>
-
-          {/* Target 2: Verified Present (Center-Lower) */}
-          <motion.div
-            animate={{ y: [0, 3, 0] }}
-            transition={{ duration: 3.9, repeat: Infinity, ease: "easeInOut", delay: 0.4 }}
-            className="absolute left-[38%] top-[36%] z-10 w-[132px] rounded-xl border border-cyan-400/55 bg-cyan-500/[0.08] p-2.5 backdrop-blur-sm"
-          >
-            <CornerBrackets color="border-cyan-400" />
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[9px] font-bold text-cyan-300">ID #08</span>
-              <ShieldCheck size={12} className="text-cyan-300" />
-            </div>
-            <div className="my-2 flex items-center justify-center">
-              <div className="relative flex h-11 w-11 items-center justify-center rounded-full border border-cyan-400/40 bg-cyan-500/10">
-                <svg viewBox="0 0 40 40" className="h-8 w-8" fill="none">
-                  <circle cx="20" cy="15" r="6.5" stroke="#22D3EE" strokeWidth="1.6" />
-                  <path d="M9 33 C11 26, 29 26, 31 33" stroke="#22D3EE" strokeWidth="1.6" strokeLinecap="round" />
-                  <circle cx="17.5" cy="14.5" r="1.1" fill="#BAE6FD" />
-                  <circle cx="22.5" cy="14.5" r="1.1" fill="#BAE6FD" />
-                  <circle cx="20" cy="17.8" r="0.9" fill="#22D3EE" />
-                </svg>
-              </div>
-            </div>
-            <p className="truncate text-[10px] font-bold text-white">Karthik V.</p>
-            <p className="font-mono text-[9px] text-cyan-300">98.9% · 71 BPM</p>
-          </motion.div>
-
-          {/* Target 3: Spoof Vetoed (Right-Upper) */}
-          <motion.div
-            animate={{ opacity: [0.82, 1, 0.82] }}
-            transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute right-[6%] top-[14%] z-10 w-[124px] rounded-xl border border-rose-400/60 bg-rose-500/[0.10] p-2.5 backdrop-blur-sm"
-          >
-            <CornerBrackets color="border-rose-400" />
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[9px] font-bold text-rose-300">PAD VETO</span>
-              <ShieldAlert size={12} className="text-rose-400" />
-            </div>
-            <div className="my-2 flex items-center justify-center">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-rose-400/45 bg-rose-500/15 font-mono text-[9px] font-bold text-rose-300">
-                SCREEN
-              </div>
-            </div>
-            <p className="truncate text-[10px] font-bold text-rose-200">Replay Blocked</p>
-            <p className="font-mono text-[9px] text-rose-300/90">0.3 dB · No Pulse</p>
-          </motion.div>
-
-          {/* Bottom-Left Live rPPG Micro-Oscilloscope Overlay */}
-          <div className="absolute bottom-3 left-3 z-20 flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#060C1D]/90 px-3 py-1.5 backdrop-blur-md">
-            <HeartPulse size={14} className="animate-pulse text-emerald-400" />
-            <svg viewBox="0 0 92 20" className="h-4 w-20" fill="none" aria-hidden="true">
-              <motion.path
-                d="M 0 11 L 14 11 L 19 3 L 24 18 L 29 7 L 34 11 L 52 11 L 57 3 L 62 18 L 67 7 L 72 11 L 92 11"
-                stroke="#34D399"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                initial={{ pathLength: 0.2 }}
-                animate={{ pathLength: [0.2, 1, 1] }}
-                transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+            {/* Continuous Animated Vertical Optical Scan Laser + Trail */}
+            <motion.div
+              key={`beam-${subject.id}`}
+              aria-hidden="true"
+              animate={{ top: ["6%", "88%", "6%"] }}
+              transition={{ duration: 3.1, repeat: Infinity, ease: "easeInOut" }}
+              className="pointer-events-none absolute inset-x-0 z-20"
+            >
+              <div className={`h-[2px] w-full bg-gradient-to-r from-transparent to-transparent ${accentBeam}`} />
+              <div
+                className={`h-8 w-full bg-gradient-to-b to-transparent ${
+                  isSpoof ? "from-rose-400/20" : "from-cyan-400/20"
+                }`}
               />
-            </svg>
-            <span className="font-mono text-[10px] font-bold text-emerald-300">74 BPM</span>
-          </div>
+            </motion.div>
 
-          {/* Bottom-Right Live Vector Speed Badge */}
-          <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5 rounded-xl border border-cyan-400/25 bg-[#060C1D]/90 px-2.5 py-1.5 font-mono text-[10px] font-bold text-cyan-300 backdrop-blur-md">
-            <Cpu size={12} />
-            FAISS 1.18 ms
-          </div>
-        </div>
+            {/* Face Detection Bounding Box + Corner Reticles + 5-Point SCRFD Landmarks */}
+            <div
+              className={`pointer-events-none absolute inset-[12%] z-10 rounded-xl border transition-colors duration-300 ${accentRing}`}
+            >
+              <CornerBrackets color={isSpoof ? "border-rose-400" : "border-cyan-300"} />
 
-        {/* Bottom Live Event Ticker + Instant Executive KPIs */}
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[1.25fr_0.75fr]">
-          {/* Animated Event Stream */}
-          <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={activeEvent.id}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.24 }}
-                className="flex min-w-0 items-center gap-2.5"
+              {/* 5-Point Facial Geometry Mesh */}
+              <svg viewBox="0 0 100 100" className="h-full w-full" fill="none" aria-hidden="true">
+                <motion.polyline
+                  points={subject.landmarks.map((p) => `${p.cx},${p.cy}`).join(" ")}
+                  stroke={isSpoof ? "#FB7185" : "#22D3EE"}
+                  strokeOpacity="0.45"
+                  strokeWidth="0.8"
+                  strokeDasharray="2 2"
+                />
+                {subject.landmarks.map((pt, i) => (
+                  <motion.circle
+                    key={i}
+                    cx={pt.cx}
+                    cy={pt.cy}
+                    r="1.9"
+                    fill={isSpoof ? "#FDA4AF" : "#67E8F9"}
+                    animate={{ opacity: [0.45, 1, 0.45], r: [1.5, 2.2, 1.5] }}
+                    transition={{ duration: 1.8, repeat: Infinity, delay: i * 0.15 }}
+                  />
+                ))}
+              </svg>
+            </div>
+
+            {/* Top-Left Live Detection Pill */}
+            <div className="absolute left-2.5 top-2.5 z-20 inline-flex items-center gap-1 rounded-lg border border-white/15 bg-[#060C1D]/80 px-2 py-1 font-mono text-[9px] font-bold text-cyan-200 backdrop-blur-md">
+              <ScanFace size={11} className={isSpoof ? "text-rose-400" : "text-cyan-300"} />
+              SCRFD-500M
+            </div>
+
+            {/* Bottom Match Tag Overlay */}
+            <div className="absolute inset-x-2.5 bottom-2.5 z-20 flex items-center justify-between rounded-xl border border-white/15 bg-[#060C1D]/85 px-3 py-1.5 backdrop-blur-md">
+              <span className="truncate text-[11px] font-bold text-white">{subject.name}</span>
+              <span
+                className={`ml-2 shrink-0 font-mono text-[11px] font-extrabold ${
+                  isSpoof ? "text-rose-400" : "text-emerald-300"
+                }`}
               >
+                {displayPct.toFixed(1)}%
+              </span>
+            </div>
+          </div>
+
+          {/* RIGHT: Live Match % Readout + Biometric Telemetry Stack */}
+          <div className="flex flex-col justify-between gap-3">
+            {/* Big Animated Match Confidence Card */}
+            <div
+              className={`rounded-2xl border p-4 transition-colors duration-300 ${
+                isSpoof
+                  ? "border-rose-400/30 bg-rose-500/[0.10]"
+                  : "border-white/10 bg-white/[0.05]"
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                  {isSpoof ? "Liveness / PAD Score" : "512D Identity Match"}
+                </span>
                 <span
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
-                    activeEvent.tone === "rose"
-                      ? "bg-rose-500/20 text-rose-300"
-                      : activeEvent.tone === "cyan"
-                      ? "bg-cyan-500/20 text-cyan-300"
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[9px] font-bold ${
+                    isSpoof
+                      ? "bg-rose-500/25 text-rose-200"
                       : "bg-emerald-500/20 text-emerald-300"
                   }`}
                 >
-                  {activeEvent.tone === "rose" ? (
-                    <ShieldAlert size={14} />
-                  ) : (
-                    <Activity size={14} />
-                  )}
+                  {isSpoof ? <ShieldAlert size={10} /> : <CheckCircle2 size={10} />}
+                  {subject.status}
                 </span>
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-bold text-white">{activeEvent.name}</p>
-                  <p className="truncate font-mono text-[10px] text-slate-400">
-                    {activeEvent.roll} · {activeEvent.badge}
-                  </p>
-                </div>
-              </motion.div>
-            </AnimatePresence>
-            <Wifi size={14} className="shrink-0 text-cyan-400/70" />
+              </div>
+
+              <div className="mt-2 flex items-baseline justify-between">
+                <span
+                  className={`font-display text-4xl font-extrabold tabular-nums tracking-tight ${
+                    isSpoof ? "text-rose-300" : "visora-gradient-text-dark"
+                  }`}
+                >
+                  {displayPct.toFixed(1)}%
+                </span>
+                <span className="font-mono text-[10px] font-semibold text-slate-400">
+                  {subject.roll}
+                </span>
+              </div>
+
+              {/* Animated Cosine Confidence Bar */}
+              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/10">
+                <motion.div
+                  key={`bar-${subject.id}`}
+                  initial={{ width: isSpoof ? "48%" : "30%" }}
+                  animate={{ width: `${subject.matchPct}%` }}
+                  transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+                  className={`h-full rounded-full bg-gradient-to-r ${accentBar}`}
+                />
+              </div>
+
+              <p className="mt-2 text-[11px] font-medium text-slate-300">{subject.dept}</p>
+            </div>
+
+            {/* Live rPPG Pulse & Anti-Spoof Telemetry Card */}
+            <div className="rounded-2xl border border-white/10 bg-[#050A18]/90 p-3.5">
+              <div className="mb-1.5 flex items-center justify-between font-mono text-[10px]">
+                <span className="inline-flex items-center gap-1.5 font-bold text-slate-200">
+                  <HeartPulse
+                    size={13}
+                    className={isSpoof ? "text-rose-400" : "animate-pulse text-emerald-400"}
+                  />
+                  rPPG Capillary Pulse
+                </span>
+                <span className={isSpoof ? "font-bold text-rose-300" : "font-bold text-emerald-300"}>
+                  {subject.bpm} · {subject.snr}
+                </span>
+              </div>
+
+              <svg viewBox="0 0 210 28" className="h-7 w-full" fill="none" aria-hidden="true">
+                {isSpoof ? (
+                  <path
+                    d="M 0 14 L 210 14"
+                    stroke="#FB7185"
+                    strokeWidth="2"
+                    strokeDasharray="4 4"
+                  />
+                ) : (
+                  <motion.path
+                    d="M 0 15 L 26 15 L 33 4 L 40 25 L 47 9 L 54 15 L 92 15 L 99 4 L 106 25 L 113 9 L 120 15 L 158 15 L 165 4 L 172 25 L 179 9 L 186 15 L 210 15"
+                    stroke="#34D399"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    initial={{ pathLength: 0.2 }}
+                    animate={{ pathLength: [0.2, 1, 1] }}
+                    transition={{ duration: 2.3, repeat: Infinity, ease: "easeInOut" }}
+                  />
+                )}
+              </svg>
+
+              <div className="mt-2 flex items-center justify-between border-t border-white/10 pt-2 font-mono text-[10px] text-slate-400">
+                <span className="inline-flex items-center gap-1 text-cyan-300">
+                  <Cpu size={11} /> FAISS {subject.latency}
+                </span>
+                <span>Thermal: {subject.temp}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Interactive Face Switcher Strip (Click any person to scan live!) */}
+        <div className="mt-4 border-t border-white/10 pt-3.5">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <Sparkles size={11} className="text-cyan-300" />
+              Click any subject to run live biometric scan
+            </span>
+            <span className="inline-flex items-center gap-1 font-mono text-[10px] text-emerald-300">
+              <ShieldCheck size={11} /> Auto-Synced 58/60
+            </span>
           </div>
 
-          {/* Live Attendance Pill */}
-          <div className="flex items-center justify-between rounded-2xl border border-emerald-400/25 bg-emerald-500/10 px-3.5 py-2.5">
-            <div>
-              <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-emerald-300">
-                Auto-Synced
-              </p>
-              <p className="font-display text-lg font-extrabold leading-tight text-white">
-                58<span className="text-xs font-semibold text-emerald-300">/60</span>
-              </p>
-            </div>
-            <Sparkles size={16} className="text-emerald-300" />
+          <div className="grid grid-cols-4 gap-2">
+            {DEMO_SUBJECTS.map((item, idx) => {
+              const active = idx === activeIdx;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSelect(idx)}
+                  className={`group flex items-center gap-2 rounded-xl border p-1.5 text-left transition-all ${
+                    active
+                      ? item.spoof
+                        ? "border-rose-400/60 bg-rose-500/20 shadow-sm"
+                        : "border-cyan-400/60 bg-cyan-400/15 shadow-sm"
+                      : "border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.07]"
+                  }`}
+                >
+                  <img
+                    src={item.photo}
+                    alt={item.shortName}
+                    className="h-8 w-8 shrink-0 rounded-lg object-cover ring-1 ring-white/20"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-[10px] font-bold text-white">{item.shortName}</p>
+                    <p
+                      className={`font-mono text-[9px] font-bold ${
+                        item.spoof ? "text-rose-300" : "text-emerald-300"
+                      }`}
+                    >
+                      {item.spoof ? "Vetoed" : `${item.matchPct}%`}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -268,12 +461,12 @@ const HeroVisionStage = () => {
   );
 };
 
-const CornerBrackets = ({ color = "border-cyan-400" }) => (
+const CornerBrackets = ({ color = "border-cyan-300" }) => (
   <>
-    <span className={`pointer-events-none absolute -left-[1px] -top-[1px] h-2.5 w-2.5 rounded-tl-md border-l-2 border-t-2 ${color}`} />
-    <span className={`pointer-events-none absolute -right-[1px] -top-[1px] h-2.5 w-2.5 rounded-tr-md border-r-2 border-t-2 ${color}`} />
-    <span className={`pointer-events-none absolute -bottom-[1px] -left-[1px] h-2.5 w-2.5 rounded-bl-md border-b-2 border-l-2 ${color}`} />
-    <span className={`pointer-events-none absolute -bottom-[1px] -right-[1px] h-2.5 w-2.5 rounded-br-md border-b-2 border-r-2 ${color}`} />
+    <span className={`pointer-events-none absolute -left-[2px] -top-[2px] h-3.5 w-3.5 rounded-tl-lg border-l-2 border-t-2 ${color}`} />
+    <span className={`pointer-events-none absolute -right-[2px] -top-[2px] h-3.5 w-3.5 rounded-tr-lg border-r-2 border-t-2 ${color}`} />
+    <span className={`pointer-events-none absolute -bottom-[2px] -left-[2px] h-3.5 w-3.5 rounded-bl-lg border-b-2 border-l-2 ${color}`} />
+    <span className={`pointer-events-none absolute -bottom-[2px] -right-[2px] h-3.5 w-3.5 rounded-br-lg border-b-2 border-r-2 ${color}`} />
   </>
 );
 
