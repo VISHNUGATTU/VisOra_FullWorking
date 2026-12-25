@@ -407,8 +407,8 @@ const MarketingHome = () => {
               </div>
 
               <h1 className="mt-6 font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-[#060C1D] sm:text-5xl lg:text-6xl">
-                Attendance that runs itself.{" "}
-                <span className="visora-gradient-text">Verified by science.</span>
+                Autonomous Biometric Attendance.{" "}
+                <span className="visora-gradient-text">Built for Institutional Scale.</span>
               </h1>
 
               <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">
