@@ -10,23 +10,15 @@ import {
   FiHelpCircle
 } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
-import toast from "react-hot-toast";
 import { useAppContext } from "../../context/AppContext";
 
 const FacultySettings = () => {
   const navigate = useNavigate();
-  const { axios, facultyInfo, setFacultyInfo } = useAppContext();
+  const { facultyInfo, logout } = useAppContext();
 
-  /* ================= LOGOUT ================= */
+  /* ================= LOGOUT (CLEARS FULL CLIENT SESSION) ================= */
   const handleLogout = async () => {
-    try {
-      await axios.post("/api/faculty/logout");
-      setFacultyInfo(null);
-      toast.success("Logged out successfully");
-      navigate("/portal");
-    } catch (err) {
-      toast.error("Logout failed");
-    }
+    await logout();
   };
 
   return (
@@ -175,10 +167,10 @@ const FacultySettings = () => {
       {/* Support Link */}
       <div className="text-center pt-4">
         <button 
-          onClick={() => toast("Contact Admin feature coming soon")}
-          className="text-slate-400 hover:text-indigo-600 text-sm flex items-center justify-center gap-2 transition-colors mx-auto"
+          onClick={() => navigate("/faculty/notifications", { state: { openCompose: true, targetRole: "Admin" } })}
+          className="text-slate-500 hover:text-indigo-600 text-sm font-medium flex items-center justify-center gap-2 transition-colors mx-auto"
         >
-          <FiHelpCircle /> Need help? Contact Admin
+          <FiHelpCircle /> Need help? Message Administrator
         </button>
       </div>
 

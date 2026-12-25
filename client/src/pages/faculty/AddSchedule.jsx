@@ -69,6 +69,9 @@ const AddSchedule = () => {
   const [error, setError] = useState(null);
 
   const currentDayName = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+  const defaultWeekday = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].includes(currentDayName)
+    ? currentDayName
+    : 'Monday';
 
   // --- ROOMS GENERATION ---
   const roomGroups = useMemo(() => {
@@ -89,7 +92,7 @@ const AddSchedule = () => {
 
   // --- FORM STATE ---
   const [formData, setFormData] = useState({
-    day: new Date().toLocaleDateString('en-US', { weekday: 'long' }),
+    day: defaultWeekday,
     branch: 'CSE', 
     year: '1',     
     section: 'A', 
@@ -182,8 +185,8 @@ const AddSchedule = () => {
       console.error(err);
       const msg = err.response?.data?.message || err.message || "Failed to add schedule";
       
-      if (msg.includes('Conflict')) {
-        setError(msg); // Show specific conflict message from backend
+      if (msg.includes('Conflict') || msg.includes('Collision')) {
+        setError(msg); // Show specific conflict/collision message from backend
       } else {
         toast.error(msg);
       }
@@ -192,7 +195,37 @@ const AddSchedule = () => {
     }
   };
 
-  const theme = formData.type === 'Lab' ? 'purple' : formData.type === 'Leisure' ? 'green' : 'indigo';
+  // Static Tailwind class map so Vite/Tailwind JIT never purges theme styles in production builds
+  const THEME_STYLES = {
+    Lecture: {
+      cardBorder: "border-indigo-100",
+      headerBg: "bg-indigo-600",
+      panelBg: "bg-indigo-50 border-indigo-100",
+      typeLabel: "text-indigo-900",
+      slotLabel: "text-indigo-800",
+      slotRing: "focus:ring-indigo-500",
+      submitShadow: "shadow-indigo-200",
+    },
+    Lab: {
+      cardBorder: "border-purple-100",
+      headerBg: "bg-purple-600",
+      panelBg: "bg-purple-50 border-purple-100",
+      typeLabel: "text-purple-900",
+      slotLabel: "text-purple-800",
+      slotRing: "focus:ring-purple-500",
+      submitShadow: "shadow-purple-200",
+    },
+    Leisure: {
+      cardBorder: "border-emerald-100",
+      headerBg: "bg-emerald-600",
+      panelBg: "bg-emerald-50 border-emerald-100",
+      typeLabel: "text-emerald-900",
+      slotLabel: "text-emerald-800",
+      slotRing: "focus:ring-emerald-500",
+      submitShadow: "shadow-emerald-200",
+    },
+  };
+  const themeStyle = THEME_STYLES[formData.type] || THEME_STYLES.Lecture;
 
   return (
     <div className="min-h-screen bg-[#F4F7FC] flex flex-col items-center justify-center p-6 font-sans">
@@ -214,10 +247,10 @@ const AddSchedule = () => {
       )}
 
       {/* MAIN CARD */}
-      <div className={`bg-white w-full max-w-2xl rounded-3xl shadow-xl border overflow-hidden transition-all duration-300 border-${theme}-100`}>
+      <div className={`bg-white w-full max-w-2xl rounded-3xl shadow-xl border overflow-hidden transition-all duration-300 ${themeStyle.cardBorder}`}>
         
         {/* HEADER */}
-        <div className={`px-8 py-6 flex justify-between items-center transition-colors duration-300 bg-${theme}-600`}>
+        <div className={`px-8 py-6 flex justify-between items-center transition-colors duration-300 ${themeStyle.headerBg}`}>
           <div>
             <h2 className="text-2xl font-bold text-white flex items-center gap-2">
               <Calendar className="text-white/90" /> Add Class
@@ -253,7 +286,7 @@ const AddSchedule = () => {
           </div>
 
           {/* DYNAMIC SECTION */}
-          <div className={`p-5 rounded-2xl border grid grid-cols-1 gap-6 transition-colors duration-300 bg-${theme}-50 border-${theme}-100`}>
+          <div className={`p-5 rounded-2xl border grid grid-cols-1 gap-6 transition-colors duration-300 ${themeStyle.panelBg}`}>
             
             <div className="grid grid-cols-2 gap-6">
                 <div className="space-y-2">
@@ -264,7 +297,7 @@ const AddSchedule = () => {
                 </div>
 
                 <div className="space-y-2">
-                    <label className={`text-xs font-bold uppercase tracking-wider text-${theme}-900 flex items-center gap-1`}>
+                    <label className={`text-xs font-bold uppercase tracking-wider ${themeStyle.typeLabel} flex items-center gap-1`}>
                         {formData.type === 'Leisure' ? <Coffee size={14} /> : <Clock size={14} />} Type
                     </label>
                     <div className="flex bg-white p-1 rounded-xl border border-gray-200 shadow-sm">
@@ -296,12 +329,12 @@ const AddSchedule = () => {
 
             {/* TIME SLOT SELECTOR */}
             <div className="w-full">
-              <label className={`text-xs font-bold uppercase tracking-wide text-${theme}-800 mb-2 block`}>Select Time Slot</label>
+              <label className={`text-xs font-bold uppercase tracking-wide ${themeStyle.slotLabel} mb-2 block`}>Select Time Slot</label>
               <select 
                 name="slotId" 
                 value={formData.slotId} 
                 onChange={handleChange} 
-                className={`w-full p-3 border border-gray-200 rounded-xl text-sm font-bold outline-none focus:ring-2 focus:ring-${theme}-500 bg-white`}
+                className={`w-full p-3 border border-gray-200 rounded-xl text-sm font-bold outline-none focus:ring-2 ${themeStyle.slotRing} bg-white`}
               >
                 <option value="" disabled>-- Select Time --</option>
                 {availableSlots.map(slot => (
@@ -373,7 +406,7 @@ const AddSchedule = () => {
           <button 
             type="submit" 
             disabled={loading} 
-            className={`w-full py-4 text-white font-bold rounded-xl shadow-lg shadow-${theme}-200 transition-all active:scale-[0.98] flex justify-center items-center gap-2 ${formData.type === 'Leisure' ? 'bg-green-600 hover:bg-green-700' : formData.type === 'Lab' ? 'bg-gradient-to-r from-[#312E81] via-[#4F46E5] to-[#0891B2] hover:brightness-110' : 'bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#0891B2] hover:brightness-110'}`}
+            className={`w-full py-4 text-white font-bold rounded-xl shadow-lg ${themeStyle.submitShadow} transition-all active:scale-[0.98] flex justify-center items-center gap-2 ${formData.type === 'Leisure' ? 'bg-green-600 hover:bg-green-700' : formData.type === 'Lab' ? 'bg-gradient-to-r from-[#312E81] via-[#4F46E5] to-[#0891B2] hover:brightness-110' : 'bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#0891B2] hover:brightness-110'}`}
           >
             {loading ? <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span> : <><Save size={20} /> Save Schedule</>}
           </button>

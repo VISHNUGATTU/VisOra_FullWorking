@@ -6,7 +6,6 @@ const facultySchema = new mongoose.Schema(
     name: {
       type: String,
       required: true,
-      unique: true,
       trim: true,
     },
     password: {
@@ -23,7 +22,7 @@ const facultySchema = new mongoose.Schema(
       unique: true,
     },
     image: {
-      type: String, // Cloudinary URL / filename
+      type: String,
       default: "",
     },
     mail: {
@@ -31,6 +30,7 @@ const facultySchema = new mongoose.Schema(
       required: true,
       unique: true,
       lowercase: true,
+      trim: true,
     },
     designation: {
       type: String,
@@ -44,12 +44,13 @@ const facultySchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Encrypt password automatically
+// Encrypt password automatically (guards against already-hashed bcrypt strings)
 facultySchema.pre("save", async function (next) {
   if (!this.isModified("password")) return next();
+  if (/^\$2[aby]\$\d{2}\$/.test(String(this.password || ""))) return next();
   this.password = await bcrypt.hash(this.password, 10);
   next();
 });
 
-const Faculty= mongoose.model("Faculty", facultySchema);
+const Faculty = mongoose.model("Faculty", facultySchema);
 export default Faculty;

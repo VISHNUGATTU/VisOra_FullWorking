@@ -33,8 +33,6 @@ const FacultyProfile = () => {
     const fetchProfile = async () => {
       try {
         const { data } = await axios.get("/api/faculty/is-auth");
-        
-        console.log("DEBUG: Faculty Data Received:", data); // <--- Check Console
 
         if (data.success) {
           const faculty = data.faculty;

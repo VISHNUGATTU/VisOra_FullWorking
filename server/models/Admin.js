@@ -6,7 +6,6 @@ const adminSchema = new mongoose.Schema(
     name: {
       type: String,
       required: true,
-      unique: true,
       trim: true,
     },
     password1: {
@@ -31,6 +30,7 @@ const adminSchema = new mongoose.Schema(
       required: true,
       unique: true,
       lowercase: true,
+      trim: true,
     },
     phone: {
       type: String,
@@ -40,13 +40,12 @@ const adminSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-
-// 🔐 HASH BOTH PASSWORDS
+// Hash both security keys safely (guards against double-hashing)
 adminSchema.pre("save", async function (next) {
-  if (this.isModified("password1")) {
+  if (this.isModified("password1") && !/^\$2[aby]\$\d{2}\$/.test(String(this.password1 || ""))) {
     this.password1 = await bcrypt.hash(this.password1, 10);
   }
-  if (this.isModified("password2")) {
+  if (this.isModified("password2") && !/^\$2[aby]\$\d{2}\$/.test(String(this.password2 || ""))) {
     this.password2 = await bcrypt.hash(this.password2, 10);
   }
   next();

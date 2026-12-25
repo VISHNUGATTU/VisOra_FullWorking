@@ -40,9 +40,10 @@ const StudentManagement = () => {
       const { data } = await axios.post("/api/student/sync-neural");
       toast.dismiss("syncNeural");
       if (data.success) {
-        setSyncStats(data);
+        const syncedCount = data.enrolled ?? data.synced ?? 0;
+        setSyncStats({ ...data, synced: syncedCount });
         toast.success(
-          `Synced ${data.synced} students (${data.total} total vectors) to Neural Engine!`
+          `Synced ${syncedCount} of ${data.total ?? syncedCount} students to Neural Engine!`
         );
       } else {
         toast.error(data.message || "Failed to sync biometric vectors.");

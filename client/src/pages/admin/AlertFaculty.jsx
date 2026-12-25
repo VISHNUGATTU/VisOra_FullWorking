@@ -33,13 +33,20 @@ const AlertFaculty = () => {
     isBroadcast: true
   });
 
-  // --- FETCH HISTORY ---
+  // --- FETCH BOTH SENT HISTORY & ADMIN INBOX ---
   const fetchHistory = async () => {
     try {
-      const res = await axios.get('/api/notifications/admin-history');
-      if (res.data.success) {
-        setAllNotifications(Array.isArray(res.data.data) ? res.data.data : []);
-      }
+      const [sentRes, inboxRes] = await Promise.all([
+        axios.get('/api/notifications/admin-history'),
+        axios.get('/api/notifications/admin')
+      ]);
+      const sentList = sentRes.data?.success && Array.isArray(sentRes.data.data) ? sentRes.data.data : [];
+      const inboxList = inboxRes.data?.success && Array.isArray(inboxRes.data.data) ? inboxRes.data.data : [];
+      const mergedMap = new Map();
+      [...sentList, ...inboxList].forEach((item) => {
+        if (item?._id) mergedMap.set(item._id, item);
+      });
+      setAllNotifications(Array.from(mergedMap.values()));
     } catch (err) {
       console.error("Failed to fetch history");
       setAllNotifications([]);
@@ -54,7 +61,7 @@ const AlertFaculty = () => {
       if (searchQuery.length > 1) {
         setIsSearching(true);
         try {
-          const res = await axios.get(`/api/faculty/search?q=${searchQuery}`);
+          const res = await axios.get(`/api/faculty/search?q=${encodeURIComponent(searchQuery)}`);
           if (res.data.success) setSearchResults(res.data.faculty);
         } catch (err) {
           console.error("Search error", err);

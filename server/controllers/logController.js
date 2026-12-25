@@ -1,12 +1,15 @@
 import Log from '../models/Log.js';
+import { escapeRegex } from '../utils/attendanceSync.js';
 
-// --- CREATE LOG ---
+// --- CREATE LOG (Admin Only) ---
 export const createLog = async (req, res) => {
   try {
     const { actionType, title, message, actor, metadata, status } = req.body;
-    
-    // Ensure actor object exists with defaults if not provided
-    const safeActor = actor || { role: 'System', name: 'System' };
+    if (!actionType || !title) {
+      return res.status(400).json({ success: false, message: "actionType and title are required." });
+    }
+
+    const safeActor = actor || { userId: req.userId, role: 'Admin', name: req.admin?.name || 'Admin' };
 
     const newLog = await Log.create({
       actionType,
@@ -28,11 +31,11 @@ export const getAdminLogs = async (req, res) => {
     const filter = {};
 
     if (role && role !== 'all') {
-      filter['actor.role'] = new RegExp(`^${role}$`, 'i');
+      filter['actor.role'] = new RegExp(`^${escapeRegex(role)}$`, 'i');
     }
 
     if (actionType && actionType !== 'all') {
-      filter.actionType = actionType;
+      filter.actionType = String(actionType).toUpperCase();
     }
 
     if (status && status !== 'all') {
@@ -40,18 +43,20 @@ export const getAdminLogs = async (req, res) => {
     }
 
     if (search && search.trim()) {
-      const q = search.trim();
+      const safeQ = escapeRegex(search.trim());
       filter.$or = [
-        { title: { $regex: q, $options: 'i' } },
-        { message: { $regex: q, $options: 'i' } },
-        { 'actor.name': { $regex: q, $options: 'i' } },
-        { actionType: { $regex: q, $options: 'i' } }
+        { title: { $regex: safeQ, $options: 'i' } },
+        { message: { $regex: safeQ, $options: 'i' } },
+        { 'actor.name': { $regex: safeQ, $options: 'i' } },
+        { actionType: { $regex: safeQ, $options: 'i' } }
       ];
     }
 
+    const safeLimit = Math.min(Math.max(1, Number(limit) || 250), 500);
     const logs = await Log.find(filter)
       .sort({ createdAt: -1 })
-      .limit(Number(limit));
+      .limit(safeLimit)
+      .lean();
 
     res.status(200).json({ success: true, count: logs.length, data: logs });
   } catch (error) {
@@ -61,18 +66,20 @@ export const getAdminLogs = async (req, res) => {
 
 export const getFacultyLogs = async (req, res) => {
   try {
-    const facultyId = req.userId; // Provided by facultyAuth
+    const facultyId = req.userId;
 
-    // ✅ FIXED: Using 'Log' model to find 'actor.userId'
-    const logs = await Log.find({ 
+    const logs = await Log.find({
       'actor.userId': facultyId,
-      'actor.role': 'Faculty' 
-    }).sort({ createdAt: -1 });
+      'actor.role': 'Faculty'
+    })
+      .sort({ createdAt: -1 })
+      .limit(250)
+      .lean();
 
-    res.status(200).json({ 
-      success: true, 
+    res.status(200).json({
+      success: true,
       count: logs.length,
-      data: logs 
+      data: logs
     });
   } catch (error) {
     console.error("Log Retrieval Error:", error);
@@ -82,7 +89,17 @@ export const getFacultyLogs = async (req, res) => {
 
 export const getStudentLogs = async (req, res) => {
   try {
-    const logs = await Log.find({ 'actor.role': 'Student' }).sort({ createdAt: -1 });
+    // STRICT PER-USER ISOLATION: students see ONLY their own activity logs!
+    const studentId = req.userId;
+
+    const logs = await Log.find({
+      'actor.userId': studentId,
+      'actor.role': 'Student'
+    })
+      .sort({ createdAt: -1 })
+      .limit(250)
+      .lean();
+
     res.status(200).json({ success: true, count: logs.length, data: logs });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -91,6 +108,21 @@ export const getStudentLogs = async (req, res) => {
 
 export const deleteLogById = async (req, res) => {
   try {
+    const log = await Log.findById(req.params.id);
+    if (!log) {
+      return res.status(404).json({ success: false, message: "Log not found" });
+    }
+
+    const isAdmin = String(req.userRole || '').toLowerCase() === 'admin';
+    const isOwner = log.actor?.userId && String(log.actor.userId) === String(req.userId);
+
+    if (!isAdmin && !isOwner) {
+      return res.status(403).json({
+        success: false,
+        message: "Access Denied: You can only delete your own activity logs."
+      });
+    }
+
     await Log.findByIdAndDelete(req.params.id);
     res.status(200).json({ success: true, message: "Log deleted successfully" });
   } catch (error) {
@@ -109,8 +141,12 @@ export const deleteAdminLogs = async (req, res) => {
 
 export const deleteFacultyLogs = async (req, res) => {
   try {
-    const result = await Log.deleteMany({ 'actor.role': 'Faculty' });
-    res.status(200).json({ success: true, message: `Deleted ${result.deletedCount} Faculty logs` });
+    // MULTI-USER SAFE: Clears ONLY the authenticated faculty member's own logs!
+    const result = await Log.deleteMany({
+      'actor.userId': req.userId,
+      'actor.role': 'Faculty'
+    });
+    res.status(200).json({ success: true, message: `Deleted ${result.deletedCount} of your activity logs` });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -118,8 +154,12 @@ export const deleteFacultyLogs = async (req, res) => {
 
 export const deleteStudentLogs = async (req, res) => {
   try {
-    const result = await Log.deleteMany({ 'actor.role': 'Student' });
-    res.status(200).json({ success: true, message: `Deleted ${result.deletedCount} Student logs` });
+    // MULTI-USER SAFE: Clears ONLY the authenticated student's own logs!
+    const result = await Log.deleteMany({
+      'actor.userId': req.userId,
+      'actor.role': 'Student'
+    });
+    res.status(200).json({ success: true, message: `Deleted ${result.deletedCount} of your activity logs` });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

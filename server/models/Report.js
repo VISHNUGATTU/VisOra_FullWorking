@@ -40,4 +40,7 @@ const reportSchema = new mongoose.Schema({
   }
 }, { timestamps: true });
 
+reportSchema.index({ 'generatedBy.userId': 1, createdAt: -1 });
+reportSchema.index({ sentTo: 1, createdAt: -1 });
+
 export default mongoose.model('Report', reportSchema);

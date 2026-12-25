@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import axios from 'axios';
 import { FiLock, FiEye, FiEyeOff, FiCheck, FiAlertCircle } from 'react-icons/fi';
-import { useAppContext } from '../../context/AppContext'; // Assuming you have this context for token/auth
+import { useAppContext } from '../../context/AppContext';
 
 const ChangeFacultyPassword = () => {
-  const { user } = useAppContext(); // To get the auth token if needed
+  const { axios } = useAppContext();
   
   const [formData, setFormData] = useState({
     oldPassword: '',
@@ -62,13 +61,10 @@ const ChangeFacultyPassword = () => {
 
     // 2. API Call
     try {
-      const response = await axios.post(
-        '/api/faculty/change-password',
-        { oldPassword, newPassword },
-        {
-          headers: { Authorization: `Bearer ${user?.token}` } // Ensure token is sent
-        }
-      );
+      const response = await axios.post('/api/faculty/change-password', {
+        oldPassword,
+        newPassword,
+      });
 
       if (response.data.success) {
         setStatus({ loading: false, error: '', success: response.data.message });

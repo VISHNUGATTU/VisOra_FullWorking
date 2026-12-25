@@ -5,7 +5,6 @@ import {
   FiLogOut,
   FiChevronRight,
   FiShield,
-  FiInfo,
   FiLayers,
   FiX,
   FiCheckCircle,
@@ -17,34 +16,35 @@ import { useAppContext } from "../../context/AppContext";
 
 const AdminSettings = () => {
   const navigate = useNavigate();
-  const { axios, adminInfo, setAdminInfo } = useAppContext();
+  const { axios, adminInfo, logout } = useAppContext();
 
-  // --- STATE FOR DUAL PASSWORD POPUP ---
+  // --- STATE FOR DUAL PASSWORD PROMOTION POPUP ---
   const [showPromoteModal, setShowPromoteModal] = useState(false);
-  
-  // ✅ Changed: Now storing password 1 and 2
   const [authData, setAuthData] = useState({ pass1: "", pass2: "" });
   const [verifying, setVerifying] = useState(false);
 
-  /* ================= LOGOUT ================= */
+  // --- STATE FOR CHANGE ADMIN SECURITY KEYS MODAL ---
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [changingKeys, setChangingKeys] = useState(false);
+  const [keyForm, setKeyForm] = useState({
+    currentPassword1: "",
+    currentPassword2: "",
+    newPassword1: "",
+    newPassword2: "",
+  });
+
+  /* ================= LOGOUT (CLEARS FULL CLIENT SESSION) ================= */
   const handleLogout = async () => {
-    try {
-      await axios.post("/api/admin/logout");
-      setAdminInfo(null);
-      toast.success("Logged out successfully");
-      navigate("/portal");
-    } catch (err) {
-      toast.error("Logout failed");
-    }
+    await logout();
   };
 
   /* ================= VERIFY DUAL PASSWORDS ================= */
   const handlePromoteAccess = async (e) => {
     e.preventDefault();
+    if (verifying) return;
     setVerifying(true);
 
     try {
-      // ✅ Payload keys match the Backend destructuring
       const payload = {
         passwordOne: authData.pass1,
         passwordTwo: authData.pass2
@@ -55,14 +55,58 @@ const AdminSettings = () => {
       if (data.success) {
         toast.success("Identity Verified.");
         setShowPromoteModal(false);
-        setAuthData({ pass1: "", pass2: "" }); // Clean up
-        navigate("/admin/promote-batch"); 
+        setAuthData({ pass1: "", pass2: "" });
+        navigate("/admin/promote-batch");
       }
     } catch (err) {
       console.error(err);
       toast.error(err.response?.data?.message || "Verification Failed");
     } finally {
       setVerifying(false);
+    }
+  };
+
+  /* ================= CHANGE ADMIN SECURITY KEYS ================= */
+  const handleChangeKeys = async (e) => {
+    e.preventDefault();
+    if (changingKeys) return;
+
+    if (!keyForm.currentPassword1 || !keyForm.currentPassword2) {
+      return toast.error("Enter both current security keys to authorize.");
+    }
+    if (!keyForm.newPassword1 && !keyForm.newPassword2) {
+      return toast.error("Enter at least one new security key to update.");
+    }
+    if (keyForm.newPassword1 && keyForm.newPassword1.length < 6) {
+      return toast.error("New Primary Key must be at least 6 characters.");
+    }
+    if (keyForm.newPassword2 && keyForm.newPassword2.length < 6) {
+      return toast.error("New Secondary Key must be at least 6 characters.");
+    }
+
+    setChangingKeys(true);
+    try {
+      const { data } = await axios.post("/api/admin/change-password", {
+        currentPassword1: keyForm.currentPassword1,
+        currentPassword2: keyForm.currentPassword2,
+        newPassword1: keyForm.newPassword1 || undefined,
+        newPassword2: keyForm.newPassword2 || undefined,
+      });
+
+      if (data.success) {
+        toast.success(data.message || "Admin security keys updated!");
+        setShowPasswordModal(false);
+        setKeyForm({
+          currentPassword1: "",
+          currentPassword2: "",
+          newPassword1: "",
+          newPassword2: "",
+        });
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to update security keys");
+    } finally {
+      setChangingKeys(false);
     }
   };
 
@@ -90,10 +134,10 @@ const AdminSettings = () => {
             </div>
             <FiChevronRight className="text-slate-400" />
           </button>
-          <button onClick={() => toast("Change password coming soon 🔐")} className="w-full flex items-center justify-between px-6 py-4 hover:bg-slate-50 transition-colors">
+          <button onClick={() => setShowPasswordModal(true)} className="w-full flex items-center justify-between px-6 py-4 hover:bg-slate-50 transition-colors">
             <div className="flex items-center gap-3">
               <FiLock className="text-indigo-600" />
-              <span className="font-medium text-slate-700">Change Password</span>
+              <span className="font-medium text-slate-700">Change Security Keys</span>
             </div>
             <FiChevronRight className="text-slate-400" />
           </button>
@@ -106,9 +150,10 @@ const AdminSettings = () => {
           <FiLayers /> Academic Operations
         </h2>
         <div className="p-2">
-          <div 
+          <button
+            type="button"
             onClick={() => setShowPromoteModal(true)}
-            className="flex items-center justify-between px-4 py-4 m-2 bg-indigo-50 hover:bg-indigo-100 rounded-2xl cursor-pointer border border-indigo-200 transition-all group"
+            className="w-full flex items-center justify-between px-4 py-4 m-2 bg-indigo-50 hover:bg-indigo-100 rounded-2xl cursor-pointer border border-indigo-200 transition-all group text-left"
           >
             <div className="flex items-center gap-4">
               <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-indigo-600 shadow-sm">
@@ -120,7 +165,7 @@ const AdminSettings = () => {
               </div>
             </div>
             <FiChevronRight className="text-indigo-400 group-hover:translate-x-1 transition-transform" />
-          </div>
+          </button>
         </div>
       </section>
 
@@ -145,12 +190,111 @@ const AdminSettings = () => {
         </div>
       </section>
 
+      {/* ================= CHANGE ADMIN SECURITY KEYS MODAL ================= */}
+      {showPasswordModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#060C1D]/60 backdrop-blur-sm p-4 animate-in fade-in duration-200"
+          onClick={() => setShowPasswordModal(false)}
+        >
+          <div
+            className="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-slate-50 p-6 border-b border-slate-100 flex justify-between items-start">
+              <div>
+                <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                  <FiLock className="text-indigo-600" /> Rotate Admin Security Keys
+                </h3>
+                <p className="text-xs text-slate-500 mt-1">Verify both active keys, then set new key(s).</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPasswordModal(false)}
+                className="p-1 rounded-full hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                <FiX size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleChangeKeys} className="p-6 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Current Key 1 *</label>
+                  <input
+                    type="password"
+                    required
+                    value={keyForm.currentPassword1}
+                    onChange={(e) => setKeyForm({ ...keyForm, currentPassword1: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB] outline-none text-sm"
+                    placeholder="Current Primary"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Current Key 2 *</label>
+                  <input
+                    type="password"
+                    required
+                    value={keyForm.currentPassword2}
+                    onChange={(e) => setKeyForm({ ...keyForm, currentPassword2: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB] outline-none text-sm"
+                    placeholder="Current Secondary"
+                  />
+                </div>
+              </div>
+
+              <hr className="border-slate-100" />
+
+              <div>
+                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">New Primary Key (optional)</label>
+                <input
+                  type="password"
+                  value={keyForm.newPassword1}
+                  onChange={(e) => setKeyForm({ ...keyForm, newPassword1: e.target.value })}
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB] outline-none text-sm"
+                  placeholder="Min 6 characters (leave blank to keep)"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-500 uppercase mb-1">New Secondary Key (optional)</label>
+                <input
+                  type="password"
+                  value={keyForm.newPassword2}
+                  onChange={(e) => setKeyForm({ ...keyForm, newPassword2: e.target.value })}
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB] outline-none text-sm"
+                  placeholder="Min 6 characters (leave blank to keep)"
+                />
+              </div>
+
+              <div className="pt-2 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowPasswordModal(false)}
+                  className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={changingKeys}
+                  className="flex-1 py-2.5 bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#0891B2] hover:brightness-110 text-white font-bold rounded-xl shadow-lg shadow-indigo-200 transition disabled:opacity-60 text-sm flex items-center justify-center gap-2"
+                >
+                  {changingKeys ? "Updating..." : <><FiCheckCircle /> Update Keys</>}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* ================= DUAL PASSWORD MODAL ================= */}
       {showPromoteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060C1D]/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#060C1D]/60 backdrop-blur-sm p-4 animate-in fade-in duration-200"
+          onClick={() => setShowPromoteModal(false)}
+        >
           <div className="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
-            
-            {/* Modal Header */}
+
             <div className="bg-slate-50 p-6 border-b border-slate-100 flex justify-between items-start">
               <div>
                 <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
@@ -163,18 +307,15 @@ const AdminSettings = () => {
               </button>
             </div>
 
-            {/* Modal Form */}
             <form onSubmit={handlePromoteAccess} className="p-6 space-y-5">
-              
-              {/* Password 1 */}
               <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase mb-1 ml-1 items-center gap-1">
+                <label className="flex text-xs font-bold text-slate-500 uppercase mb-1 ml-1 items-center gap-1">
                   <FiKey className="text-indigo-500" /> Password 1
                 </label>
-                <input 
-                  type="password" 
+                <input
+                  type="password"
                   value={authData.pass1}
-                  onChange={(e) => setAuthData({...authData, pass1: e.target.value})}
+                  onChange={(e) => setAuthData({ ...authData, pass1: e.target.value })}
                   className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB] outline-none text-slate-800 text-center tracking-widest font-bold placeholder:font-normal placeholder:tracking-normal placeholder:text-sm"
                   placeholder="Enter Primary Password"
                   autoFocus
@@ -182,15 +323,14 @@ const AdminSettings = () => {
                 />
               </div>
 
-              {/* Password 2 */}
               <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase mb-1 ml-1 items-center gap-1">
+                <label className="flex text-xs font-bold text-slate-500 uppercase mb-1 ml-1 items-center gap-1">
                   <FiKey className="text-indigo-500" /> Password 2
                 </label>
-                <input 
-                  type="password" 
+                <input
+                  type="password"
                   value={authData.pass2}
-                  onChange={(e) => setAuthData({...authData, pass2: e.target.value})}
+                  onChange={(e) => setAuthData({ ...authData, pass2: e.target.value })}
                   className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB] outline-none text-slate-800 text-center tracking-widest font-bold placeholder:font-normal placeholder:tracking-normal placeholder:text-sm"
                   placeholder="Enter Secondary Password"
                   required
@@ -198,8 +338,8 @@ const AdminSettings = () => {
               </div>
 
               <div className="pt-2">
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   disabled={verifying}
                   className="w-full py-3 bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#0891B2] hover:brightness-110 text-white font-bold rounded-xl shadow-lg shadow-indigo-200 transition-all active:scale-95 disabled:opacity-70 flex justify-center items-center gap-2"
                 >

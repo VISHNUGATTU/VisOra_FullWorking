@@ -256,9 +256,21 @@ const NeuralAttendanceScanner = () => {
     setTrackedFaces([]);
   };
 
+  // Ensure webcam tracks are always released if user navigates away mid-scan
+  useEffect(() => {
+    return () => {
+      if (videoRef.current && videoRef.current.srcObject) {
+        videoRef.current.srcObject.getTracks().forEach((track) => track.stop());
+        videoRef.current.srcObject = null;
+      }
+    };
+  }, []);
+
   /* ================= 4. STREAM AUDITOR LOOP (WEBSOCKET + HTTP FALLBACK) ================= */
   useEffect(() => {
-    let animationFrameId;
+    let cancelled = false;
+    let animationFrameId = null;
+    let loopTimeoutId = null;
     let isProcessing = false;
     let pendingWsResolver = null;
     let ws = null;
@@ -430,15 +442,16 @@ const NeuralAttendanceScanner = () => {
       });
 
     const streamLoop = async () => {
+      if (cancelled) return;
       if (typeof document !== "undefined" && document.hidden) {
-        setTimeout(() => {
-          animationFrameId = requestAnimationFrame(streamLoop);
+        loopTimeoutId = setTimeout(() => {
+          if (!cancelled) animationFrameId = requestAnimationFrame(streamLoop);
         }, 600);
         return;
       }
 
       if (!isAuditing || !videoRef.current || !canvasRef.current || isProcessing) {
-        animationFrameId = requestAnimationFrame(streamLoop);
+        if (!cancelled) animationFrameId = requestAnimationFrame(streamLoop);
         return;
       }
 
@@ -495,15 +508,17 @@ const NeuralAttendanceScanner = () => {
           responseData = res.data;
         }
 
-        applyFrameResponse(responseData, video, scale, t0);
+        if (!cancelled) applyFrameResponse(responseData, video, scale, t0);
       } catch (err) {
         // Graceful handling of transient frame drop
       } finally {
         isProcessing = false;
-        const delayMs = ws && ws.readyState === WebSocket.OPEN ? 65 : 130;
-        setTimeout(() => {
-          animationFrameId = requestAnimationFrame(streamLoop);
-        }, delayMs);
+        if (!cancelled) {
+          const delayMs = ws && ws.readyState === WebSocket.OPEN ? 65 : 130;
+          loopTimeoutId = setTimeout(() => {
+            if (!cancelled) animationFrameId = requestAnimationFrame(streamLoop);
+          }, delayMs);
+        }
       }
     };
 
@@ -520,7 +535,9 @@ const NeuralAttendanceScanner = () => {
     }
 
     return () => {
-      cancelAnimationFrame(animationFrameId);
+      cancelled = true;
+      if (loopTimeoutId) clearTimeout(loopTimeoutId);
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
       document.removeEventListener("visibilitychange", handleVisibility);
       if (ws) {
         try {
@@ -690,9 +707,12 @@ const NeuralAttendanceScanner = () => {
         livenessScore: s.livenessScore
       }));
 
+      const now = new Date();
+      const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
       const payload = {
         classId: selectedClassId,
-        date: new Date().toISOString(),
+        date: localDate,
         verifiedStudents: verifiedList,
         telemetrySummary: {
           totalAuditedFrames: frameCount,
@@ -723,6 +743,7 @@ const NeuralAttendanceScanner = () => {
   /* ================= 7. IMAGE UPLOAD TEST MODE ================= */
   const handleImageUpload = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = ""; // Reset so re-uploading the same photo triggers onChange
     if (!file) return;
 
     const reader = new FileReader();
@@ -734,7 +755,10 @@ const NeuralAttendanceScanner = () => {
           image_base64: reader.result,
           tile_w: 640,
           tile_h: 640,
-          overlap_ratio: 0.20
+          overlap_ratio: 0.20,
+          branch: selectedClass?.branch || undefined,
+          year: selectedClass?.year ? Number(selectedClass.year) : undefined,
+          section: selectedClass?.section || selectedClass?.batch || undefined,
         });
 
         toast.dismiss("tileAudit");

@@ -211,8 +211,12 @@ class Tracklet:
 
         mean_rgb = rppg_detector.extract_fused_skin_rgb(frame_bgr, box, self.landmarks)
         if mean_rgb is not None:
+            now_mono = time.monotonic()
+            # Ensure strictly increasing timestamps even if frames burst within the same tick
+            if self.rppg_timestamps and now_mono <= self.rppg_timestamps[-1]:
+                now_mono = self.rppg_timestamps[-1] + 1e-4
             self.rppg_buffer.append(mean_rgb)
-            self.rppg_timestamps.append(time.time())
+            self.rppg_timestamps.append(now_mono)
             if len(self.rppg_buffer) > self.max_rppg_buffer:
                 self.rppg_buffer.pop(0)
                 self.rppg_timestamps.pop(0)

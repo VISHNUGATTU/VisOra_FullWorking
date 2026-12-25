@@ -10,10 +10,26 @@ Key architectural upgrade over v2.0:
 """
 
 from concurrent.futures import ThreadPoolExecutor
+import threading
 from typing import Dict, List, Optional, Tuple
 import numpy as np
 
 from engine.core.config import config
+
+_TILE_POOL_LOCK = threading.Lock()
+_TILE_POOL: Optional[ThreadPoolExecutor] = None
+
+
+def _get_tile_pool() -> ThreadPoolExecutor:
+    """Returns a single shared bounded thread pool to avoid per-frame thread churn across concurrent classrooms."""
+    global _TILE_POOL
+    with _TILE_POOL_LOCK:
+        if _TILE_POOL is None:
+            _TILE_POOL = ThreadPoolExecutor(
+                max_workers=max(2, int(config.TILE_MAX_WORKERS) * 2),
+                thread_name_prefix="VisOraTile",
+            )
+        return _TILE_POOL
 
 
 class AdaptiveTiler:
@@ -208,9 +224,10 @@ class AdaptiveTiler:
         all_dets = list(base_dets)
         max_workers = min(config.TILE_MAX_WORKERS, len(tiles))
         if max_workers > 1 and len(tiles) >= 3:
-            with ThreadPoolExecutor(max_workers=max_workers) as pool:
-                for tile_result in pool.map(_detect_tile, tiles):
-                    all_dets.extend(tile_result)
+            pool = _get_tile_pool()
+            futures = [pool.submit(_detect_tile, tc) for tc in tiles]
+            for fut in futures:
+                all_dets.extend(fut.result())
         else:
             for tc in tiles:
                 all_dets.extend(_detect_tile(tc))

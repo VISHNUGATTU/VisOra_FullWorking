@@ -1,8 +1,12 @@
 /**
  * Shared JWT token extraction & cross-origin cookie options for VisOra Auth.
- * Supports BOTH HttpOnly cookies AND `Authorization: Bearer <token>` headers so
- * authentication works reliably on localhost AND cross-origin Vercel -> Render
- * deployments even when browsers block third-party cookies.
+ * Supports BOTH `Authorization: Bearer <token>` headers AND HttpOnly cookies.
+ *
+ * CRITICAL MULTI-USER / MULTI-TAB ISOLATION:
+ * We prefer the per-tab `Authorization: Bearer <jwt>` header FIRST before falling back
+ * to the browser-shared `token` cookie. That way, an Admin tab, a Faculty tab, and a
+ * Student tab can all stay logged in simultaneously in the same browser without a new
+ * login overwriting the shared cookie and causing 403 Forbidden errors in other tabs.
  */
 
 export const isProdEnv = () => process.env.NODE_ENV === "production";
@@ -29,18 +33,23 @@ export const getClearCookieOptions = () => {
 };
 
 export const extractAuthToken = (req) => {
-  // 1. Prefer HttpOnly cookie when present
-  if (req.cookies?.token) {
-    return req.cookies.token;
-  }
-
-  // 2. Fallback to Authorization: Bearer <jwt> header (critical for cross-domain SPA)
+  // 1. Prefer explicit per-tab Authorization: Bearer <jwt> header
   const authHeader = req.headers?.authorization || req.headers?.Authorization;
   if (typeof authHeader === "string" && authHeader.startsWith("Bearer ")) {
     const bearerToken = authHeader.slice(7).trim();
-    if (bearerToken && bearerToken !== "null" && bearerToken !== "undefined") {
+    if (
+      bearerToken &&
+      bearerToken !== "null" &&
+      bearerToken !== "undefined" &&
+      bearerToken !== "cookie-auth"
+    ) {
       return bearerToken;
     }
+  }
+
+  // 2. Fallback to HttpOnly cookie when no explicit Bearer token is provided
+  if (req.cookies?.token) {
+    return req.cookies.token;
   }
 
   return null;

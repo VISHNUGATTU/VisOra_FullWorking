@@ -10,6 +10,7 @@ import mongoose from "mongoose";
 import neuralService from "../services/neuralService.js";
 import telegramService from "../services/telegramService.js";
 import { getCookieOptions, getClearCookieOptions } from "../utils/authToken.js";
+import { escapeRegex } from "../utils/attendanceSync.js";
 
 /* ============================
    LOGIN ADMIN
@@ -288,10 +289,77 @@ export const verifyAdminPasswords = async (req, res) => {
 };
 
 /* ============================
+   CHANGE ADMIN PASSWORDS (DUAL-KEY)
+============================ */
+export const changeAdminPassword = async (req, res) => {
+  try {
+    const adminId = req.userId;
+    const { currentPassword1, currentPassword2, newPassword1, newPassword2 } = req.body;
+
+    if (!currentPassword1 || !currentPassword2) {
+      return res.status(400).json({
+        success: false,
+        message: "Both current security keys are required to authorize a password change."
+      });
+    }
+
+    if (!newPassword1 && !newPassword2) {
+      return res.status(400).json({
+        success: false,
+        message: "Provide at least one new security key to update."
+      });
+    }
+
+    if (newPassword1 && newPassword1.length < 6) {
+      return res.status(400).json({ success: false, message: "New Password 1 must be at least 6 characters." });
+    }
+    if (newPassword2 && newPassword2.length < 6) {
+      return res.status(400).json({ success: false, message: "New Password 2 must be at least 6 characters." });
+    }
+
+    const admin = await Admin.findById(adminId);
+    if (!admin) {
+      return res.status(404).json({ success: false, message: "Admin account not found." });
+    }
+
+    const match1 = await bcrypt.compare(currentPassword1, admin.password1);
+    const match2 = await bcrypt.compare(currentPassword2, admin.password2);
+    if (!match1 || !match2) {
+      await logAction({
+        actionType: "CHANGE_PASSWORD_FAILED",
+        title: "Admin Key Rotation Failed",
+        actor: { userId: admin._id, role: "Admin", name: admin.name, ipAddress: req.ip },
+        status: "Warning"
+      });
+      return res.status(401).json({ success: false, message: "Current security keys do not match." });
+    }
+
+    if (newPassword1) admin.password1 = newPassword1;
+    if (newPassword2) admin.password2 = newPassword2;
+    await admin.save();
+
+    await logAction({
+      actionType: "CHANGE_PASSWORD",
+      title: "Admin Security Keys Rotated",
+      message: `Admin ${admin.name} rotated ${newPassword1 && newPassword2 ? "both security keys" : newPassword1 ? "Primary Key" : "Secondary Key"}.`,
+      actor: { userId: admin._id, role: "Admin", name: admin.name, ipAddress: req.ip }
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Admin security keys updated successfully."
+    });
+  } catch (error) {
+    console.error("Change Admin Password Error:", error);
+    return res.status(500).json({ success: false, message: "Server error while updating security keys." });
+  }
+};
+
+/* ============================
    PROMOTE STUDENTS
 ============================ */
 export const promoteStudents = async (req, res) => {
-  const { targetYear } = req.body;
+  const targetYear = Number(req.body.targetYear);
 
   if (![1, 2, 3, 4].includes(targetYear)) {
     return res.status(400).json({ success: false, message: "Invalid year selected." });
@@ -480,10 +548,14 @@ export const getStudentStats = async (req, res) => {
         $group: {
           _id: "$branch",
           totalCount: { $sum: 1 },
-          // Count only if attendance is less than 75
+          // Use the real schema field `attendanceSummary.percentage` (default 100 when missing)
           lowAttendanceCount: {
             $sum: {
-              $cond: [{ $lt: ["$attendancePercentage", 75] }, 1, 0]
+              $cond: [
+                { $lt: [{ $ifNull: ["$attendanceSummary.percentage", 100] }, 75] },
+                1,
+                0
+              ]
             }
           }
         }
@@ -534,10 +606,9 @@ export const getComprehensiveAnalytics = async (req, res) => {
       ])
     ]);
 
-    // Format average attendance (handle edge case if DB is empty)
-    const avgAttendance = avgAttendanceResult.length > 0
-      ? parseFloat(avgAttendanceResult[0].average.toFixed(1))
-      : 0;
+    // Format average attendance safely (handle empty DB or null percentage values)
+    const rawAvg = avgAttendanceResult.length > 0 ? Number(avgAttendanceResult[0]?.average) : 0;
+    const avgAttendance = Number.isFinite(rawAvg) ? parseFloat(rawAvg.toFixed(1)) : 0;
 
     // 2. Population Distribution
     const population = [
@@ -626,13 +697,13 @@ export const getExportData = async (req, res) => {
     const query = {};
 
     if (branch && branch !== 'ALL') {
-      query.branch = { $regex: new RegExp(`^${branch}$`, 'i') };
+      query.branch = { $regex: new RegExp(`^${escapeRegex(branch)}$`, 'i') };
     }
     if (year && year !== 'ALL') {
       query.year = Number(year);
     }
     if (section && section !== 'ALL') {
-      query.section = { $regex: new RegExp(`^${section}$`, 'i') };
+      query.section = { $regex: new RegExp(`^${escapeRegex(section)}$`, 'i') };
     }
     if (defaultersOnly === 'true' || defaultersOnly === true) {
       query['attendanceSummary.percentage'] = { $lt: 75 };
@@ -640,7 +711,8 @@ export const getExportData = async (req, res) => {
 
     const students = await Student.find(query)
       .select("name rollno mail phno branch year section attendanceSummary attendanceRecord biometricEnrolled")
-      .sort({ branch: 1, year: 1, section: 1, rollno: 1 });
+      .sort({ branch: 1, year: 1, section: 1, rollno: 1 })
+      .lean();
 
     const formatted = students.map(s => {
       const percentage = s.attendanceSummary?.percentage ?? (
@@ -654,9 +726,10 @@ export const getExportData = async (req, res) => {
         s.attendanceRecord?.reduce((acc, r) => acc + (r.totalClasses || 0), 0) || 0
       );
 
-      const attendedClasses = s.attendanceSummary?.attendedClasses ?? (
-        s.attendanceRecord?.reduce((acc, r) => acc + (r.presentClasses || 0), 0) || 0
-      );
+      const attendedClasses =
+        s.attendanceSummary?.presentClasses ??
+        s.attendanceSummary?.attendedClasses ??
+        (s.attendanceRecord?.reduce((acc, r) => acc + (r.presentClasses || 0), 0) || 0);
 
       return {
         id: s._id,

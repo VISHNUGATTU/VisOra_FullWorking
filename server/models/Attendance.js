@@ -47,5 +47,6 @@ const attendanceSchema = new mongoose.Schema(
 
 // Prevent duplicate attendance for the same class on the same day
 attendanceSchema.index({ scheduleId: 1, date: 1 }, { unique: true });
+attendanceSchema.index({ branch: 1, year: 1, section: 1, date: -1 });
 
 export default mongoose.model("Attendance", attendanceSchema);

@@ -8,21 +8,19 @@ const studentSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
-    // ✅ ADDED THIS TO FIX THE ERROR
     username: {
       type: String,
-      unique: true, 
+      unique: true,
       trim: true,
-      // We will save 'rollno' into this field automatically
     },
     password: {
       type: String,
       required: true,
     },
     year: {
-      type: Number, // Changed from String to Number based on your previous code usage
+      type: Number,
       required: true,
-      enum: [1, 2, 3, 4],
+      enum: [1, 2, 3, 4, 5], // 5 represents graduated Alumni
     },
     branch: {
       type: String,
@@ -71,7 +69,11 @@ const studentSchema = new mongoose.Schema(
       default: [],
       select: false,
     },
-
+    settings: {
+      notifications: { type: Boolean, default: true },
+      theme: { type: String, default: "light" },
+      language: { type: String, default: "en" },
+    },
     attendanceSummary: {
       totalClasses: { type: Number, default: 0 },
       presentClasses: { type: Number, default: 0 },
@@ -79,7 +81,7 @@ const studentSchema = new mongoose.Schema(
     },
     attendanceRecord: [
       {
-        subject: { type: String }, // e.g., "Java"
+        subject: { type: String },
         totalClasses: { type: Number, default: 0 },
         presentClasses: { type: Number, default: 0 },
         percentage: { type: Number, default: 0 },
@@ -89,14 +91,16 @@ const studentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Compound indexes for high-concurrency classroom & defaulter queries
+studentSchema.index({ branch: 1, year: 1, section: 1, isGraduated: 1 });
+studentSchema.index({ "attendanceSummary.percentage": 1 });
+
 // Encrypt password before save
 studentSchema.pre("save", async function (next) {
-  // 1. If username is missing, set it to rollno
   if (!this.username) {
     this.username = this.rollno;
   }
 
-  // 2. Hash Password
   if (!this.isModified("password")) return next();
   this.password = await bcrypt.hash(this.password, 10);
   next();

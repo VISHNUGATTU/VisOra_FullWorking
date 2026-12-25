@@ -18,6 +18,7 @@ const AdminReports = () => {
 
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [activeTab, setActiveTab] = useState('received'); // 'received' or 'sent'
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -69,8 +70,10 @@ const fetchReports = async () => {
 
   const handleCreateSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!formData.title) return toast.error("Report Title is required");
 
+    setSubmitting(true);
     const loadingToast = toast.loading("Uploading Report...");
 
     try {
@@ -100,7 +103,9 @@ const fetchReports = async () => {
         fetchReports(); // Refresh list
       }
     } catch (err) {
-      toast.error(err.message || err.response?.data?.message || "Upload failed", { id: loadingToast });
+      toast.error(err.response?.data?.message || err.message || "Upload failed", { id: loadingToast });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -286,7 +291,7 @@ const fetchReports = async () => {
               <p className="text-xs text-gray-400 mb-4">{new Date(report.createdAt).toLocaleDateString()}</p>
               
               <div className="flex items-center gap-3 mt-auto pt-3 border-t border-gray-100">
-                <button onClick={() => window.open(report.file.url, '_blank')} className="flex-1 flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-gray-50 rounded-lg hover:bg-gray-100 transition">
+                <button onClick={() => report.file?.url && window.open(report.file.url, '_blank', 'noopener,noreferrer')} className="flex-1 flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-gray-50 rounded-lg hover:bg-gray-100 transition">
                   <Download size={16} /> Download
                 </button>
                 
@@ -356,8 +361,8 @@ const fetchReports = async () => {
                 )}
               </div>
 
-              <button type="submit" className="w-full py-2.5 rounded-lg text-white font-semibold bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#0891B2] hover:brightness-110 transition flex justify-center items-center gap-2">
-                <Send size={18} /> Send Report
+              <button type="submit" disabled={submitting} className="w-full py-2.5 rounded-lg text-white font-semibold bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#0891B2] hover:brightness-110 transition flex justify-center items-center gap-2 disabled:opacity-60">
+                <Send size={18} /> {submitting ? "Uploading..." : "Send Report"}
               </button>
             </form>
           </div>
@@ -414,11 +419,18 @@ const fetchReports = async () => {
                   >
                     <option value="ALL">All Departments</option>
                     <option value="CSE">CSE</option>
-                    <option value="ECE">ECE</option>
-                    <option value="MECH">MECH</option>
-                    <option value="CIVIL">CIVIL</option>
+                    <option value="CSE-AIML">CSE-AIML</option>
+                    <option value="CSE-DS">CSE-DS</option>
+                    <option value="CSE-IoT">CSE-IoT</option>
+                    <option value="CSBS">CSBS</option>
                     <option value="IT">IT</option>
+                    <option value="ECE">ECE</option>
                     <option value="EEE">EEE</option>
+                    <option value="EIE">EIE</option>
+                    <option value="ME">ME</option>
+                    <option value="MECH">MECH</option>
+                    <option value="CE">CE</option>
+                    <option value="CIVIL">CIVIL</option>
                   </select>
                 </div>
 

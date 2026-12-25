@@ -18,6 +18,7 @@ const FacultyReports = () => {
   // State
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [activeTab, setActiveTab] = useState('received'); 
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -72,8 +73,10 @@ const FacultyReports = () => {
   // --- UPLOAD HANDLER ---
   const handleUploadSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!formData.title) return toast.error("Report Title is required");
 
+    setSubmitting(true);
     const loadingToast = toast.loading("Uploading Report...");
 
     try {
@@ -114,6 +117,8 @@ const FacultyReports = () => {
       }
     } catch (err) {
       toast.error(err.response?.data?.message || "Upload failed", { id: loadingToast });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -350,7 +355,7 @@ const FacultyReports = () => {
               
               <div className="flex items-center gap-2 mt-auto pt-4 border-t border-gray-50">
                 <button 
-                  onClick={() => window.open(report.file?.url, '_blank')} 
+                  onClick={() => report.file?.url && window.open(report.file.url, '_blank', 'noopener,noreferrer')} 
                   className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-blue-50 text-blue-600 rounded-xl font-bold hover:bg-blue-600 hover:text-white transition-all text-sm"
                 >
                   <Download size={16} /> View/Get
@@ -427,7 +432,7 @@ const FacultyReports = () => {
                 )}
               </div>
 
-              <button type="submit" className="w-full py-4 bg-blue-600 text-white rounded-2xl font-black uppercase tracking-widest shadow-lg shadow-blue-200 hover:bg-blue-700 transition-all">Upload Report</button>
+              <button type="submit" disabled={submitting} className="w-full py-4 bg-blue-600 text-white rounded-2xl font-black uppercase tracking-widest shadow-lg shadow-blue-200 hover:bg-blue-700 transition-all disabled:opacity-60">{submitting ? "Uploading..." : "Upload Report"}</button>
             </form>
           </div>
         </div>

@@ -18,6 +18,7 @@ const StudentReports = () => {
   // --- MAIN STATE ---
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [activeTab, setActiveTab] = useState('received'); 
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -69,7 +70,7 @@ const StudentReports = () => {
       // Only search if typing, not broadcasting, and haven't selected someone yet
       if (searchQuery.length > 1 && !isBroadcast && !selectedFaculty) {
         try {
-          const res = await axios.get(`/api/faculty/search?q=${searchQuery}`);
+          const res = await axios.get(`/api/faculty/search?q=${encodeURIComponent(searchQuery)}`);
           if (res.data.success) {
             setSearchResults(res.data.faculty || res.data.data || []);
           }
@@ -96,6 +97,7 @@ const StudentReports = () => {
   // --- UPLOAD HANDLER ---
   const handleUploadSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!formData.title) return toast.error("Report Title is required");
 
     // Validation for specific faculty
@@ -103,6 +105,7 @@ const StudentReports = () => {
       return toast.error("Please search and select a specific faculty member.");
     }
 
+    setSubmitting(true);
     const loadingToast = toast.loading("Submitting Document...");
 
     try {
@@ -141,7 +144,9 @@ const StudentReports = () => {
         setActiveTab('sent'); 
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || "Upload failed", { id: loadingToast });
+      toast.error(err.response?.data?.message || err.message || "Upload failed", { id: loadingToast });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -245,7 +250,7 @@ const StudentReports = () => {
 
               <div className="flex items-center gap-2 mt-auto pt-4 border-t border-gray-50">
                 <button 
-                  onClick={() => window.open(report.file?.url, '_blank')} 
+                  onClick={() => report.file?.url && window.open(report.file.url, '_blank', 'noopener,noreferrer')} 
                   className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-blue-50 text-blue-600 rounded-xl font-bold hover:bg-blue-600 hover:text-white transition-all text-sm"
                 >
                   <Download size={16} /> Open
@@ -369,7 +374,7 @@ const StudentReports = () => {
                 )}
               </div>
 
-              <button type="submit" className="w-full py-4 bg-blue-600 text-white rounded-2xl font-black uppercase tracking-widest shadow-lg shadow-blue-200 hover:bg-blue-700 transition-all">Submit Document</button>
+              <button type="submit" disabled={submitting} className="w-full py-4 bg-blue-600 text-white rounded-2xl font-black uppercase tracking-widest shadow-lg shadow-blue-200 hover:bg-blue-700 transition-all disabled:opacity-60">{submitting ? "Submitting..." : "Submit Document"}</button>
             </form>
           </div>
         </div>

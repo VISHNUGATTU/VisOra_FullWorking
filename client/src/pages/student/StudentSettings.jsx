@@ -2,12 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { 
   User, Lock, Shield, 
   Save, Loader2, Mail, Phone, 
-  Eye, EyeOff, BookOpen
+  Eye, EyeOff, LogOut
 } from 'lucide-react';
-import axios from 'axios';
 import toast from 'react-hot-toast';
+import { useAppContext } from '../../context/AppContext';
 
 const StudentSettings = () => {
+  const { axios, setStudentInfo, logout } = useAppContext();
   const [activeTab, setActiveTab] = useState('profile');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -78,7 +79,10 @@ const StudentSettings = () => {
       
       if (data.success) {
         toast.success(data.message || `${section.charAt(0).toUpperCase() + section.slice(1)} updated successfully!`);
-        
+
+        if (section === 'profile' && data.student && setStudentInfo) {
+          setStudentInfo(data.student);
+        }
         if (section === 'security') {
           setSettings(prev => ({
             ...prev, security: { currentPassword: '', newPassword: '', confirmPassword: '' }
@@ -135,6 +139,14 @@ const StudentSettings = () => {
                   {tab.label}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={logout}
+                className="flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-rose-600 hover:bg-rose-50 transition-all whitespace-nowrap mt-0 lg:mt-4 border border-transparent hover:border-rose-100"
+              >
+                <LogOut size={18} />
+                Sign Out
+              </button>
             </nav>
           </div>
 
@@ -203,7 +215,7 @@ const StudentSettings = () => {
                       value={settings.security.currentPassword} 
                       onChange={(e) => handleInputChange('security', 'currentPassword', e.target.value)} 
                       icon={
-                        <button onClick={() => setShowPassword(!showPassword)} className="text-gray-400 hover:text-indigo-600 focus:outline-none">
+                        <button type="button" onClick={() => setShowPassword(!showPassword)} className="text-gray-400 hover:text-indigo-600 focus:outline-none">
                           {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                         </button>
                       }

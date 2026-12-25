@@ -709,9 +709,18 @@ async def audit_stream_websocket(websocket: WebSocket, session_id: str):
             telemetry_obj = stream_cfg["telemetry"]
 
             if msg.get("bytes") is not None:
-                img_bgr = NeuralPipeline.load_from_bytes(msg["bytes"])
+                try:
+                    img_bgr = NeuralPipeline.load_from_bytes(msg["bytes"])
+                except Exception as decode_err:
+                    await websocket.send_json({"success": False, "error": f"Invalid binary frame: {decode_err}"})
+                    continue
             elif msg.get("text") is not None:
-                data = json.loads(msg["text"])
+                try:
+                    data = json.loads(msg["text"])
+                except Exception as json_err:
+                    await websocket.send_json({"success": False, "error": f"Invalid JSON payload: {json_err}"})
+                    continue
+
                 if data.get("type") == "config":
                     session.update_metadata(
                         subject=data.get("subject"),
@@ -743,7 +752,11 @@ async def audit_stream_websocket(websocket: WebSocket, session_id: str):
                     await websocket.send_json({"success": False, "error": "Missing image_base64 payload"})
                     continue
 
-                img_bgr = NeuralPipeline.load_from_base64(b64)
+                try:
+                    img_bgr = NeuralPipeline.load_from_base64(b64)
+                except Exception as decode_err:
+                    await websocket.send_json({"success": False, "error": f"Invalid base64 image: {decode_err}"})
+                    continue
                 force_det = bool(data.get("force_detection", False))
                 use_tiling = bool(data.get("use_adaptive_tiling", stream_cfg["use_adaptive_tiling"]))
                 if data.get("telemetry") is not None:

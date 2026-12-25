@@ -13,6 +13,12 @@ import neuralService from "../services/neuralService.js"; // 🧠 VisOra Neural 
 import telegramService from "../services/telegramService.js"; // 🤖 VisOra Telegram Reporting Bot (Patent Claim 1f)
 import crypto from "crypto";
 import { getCookieOptions, getClearCookieOptions } from "../utils/authToken.js";
+import {
+  escapeRegex,
+  normalizeDate,
+  commitClassAttendance,
+  buildAtomicSubjectDeltaPipeline,
+} from "../utils/attendanceSync.js";
 
 function timeToMinutes(timeStr) {
   if (!timeStr) return 0;
@@ -140,9 +146,6 @@ export const addFaculty = async (req, res) => {
     const exists = await Faculty.findOne({ $or: [{ facultyId }, { mail }, { phno }] });
     if (exists) return res.status(400).json({ success: false, message: "Faculty with this ID, Email, or Phone already exists" });
 
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password, salt);
-
     let imageUrl = "";
     if (req.file) {
       const uploadResult = await new Promise((resolve, reject) => {
@@ -156,9 +159,10 @@ export const addFaculty = async (req, res) => {
       imageUrl = image;
     }
 
+    // Pass raw password so FacultySchema pre('save') hashes it exactly ONCE (fixes double-hashing login bug!)
     const faculty = await Faculty.create({
       name,
-      password: hashedPassword,
+      password,
       department,
       facultyId,
       mail,
@@ -172,13 +176,17 @@ export const addFaculty = async (req, res) => {
       actionType: 'CREATE_USER',
       title: 'New Faculty Added',
       message: `Faculty ${name} (${facultyId}) added by Admin.`,
-      actor: { userId: req.userId, role: 'Admin' }, // Typically called by an Admin
+      actor: { userId: req.userId, role: 'Admin' },
       metadata: { facultyId, department }
     });
 
     res.status(201).json({ success: true, message: "Faculty added successfully", faculty: { _id: faculty._id, name: faculty.name } });
 
   } catch (error) {
+    if (error?.code === 11000) {
+      const field = Object.keys(error.keyPattern || {})[0] || "field";
+      return res.status(409).json({ success: false, message: `Duplicate detected: ${field} already exists.` });
+    }
     console.error(error);
     res.status(500).json({ success: false, message: "Server error while adding faculty" });
   }
@@ -339,6 +347,14 @@ export const addScheduleSlot = async (req, res) => {
       startTime, endTime, periodIndex
     } = req.body;
 
+    const validDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const cleanDay = validDays.find((d) => d.toLowerCase() === String(day || '').trim().toLowerCase());
+    if (!cleanDay) {
+      return res.status(400).json({ success: false, message: "Invalid weekday selected. Choose Monday through Saturday." });
+    }
+
+    const cleanBranch = String(branch || "GENERAL").trim().toUpperCase();
+    const cleanSection = String(section || "A").trim().toUpperCase();
     const newStart = timeToMinutes(startTime);
     const newEnd = timeToMinutes(endTime);
 
@@ -346,7 +362,7 @@ export const addScheduleSlot = async (req, res) => {
     const scheduleDoc = await FacultySchedule.findOne({ faculty: facultyId }).lean();
     if (scheduleDoc && scheduleDoc.timetable) {
       const daySlots = scheduleDoc.timetable.filter(s =>
-        s.day.toLowerCase().trim() === day.toLowerCase().trim()
+        s.day.toLowerCase().trim() === cleanDay.toLowerCase()
       );
 
       for (const slot of daySlots) {
@@ -356,7 +372,7 @@ export const addScheduleSlot = async (req, res) => {
         if (newStart < existingEnd && newEnd > existingStart) {
           return res.status(409).json({
             success: false,
-            message: `Personal Conflict: You already have "${slot.subject}" scheduled on ${day} (${slot.startTime} - ${slot.endTime}).`
+            message: `Personal Conflict: You already have "${slot.subject}" scheduled on ${cleanDay} (${slot.startTime} - ${slot.endTime}).`
           });
         }
       }
@@ -366,20 +382,20 @@ export const addScheduleSlot = async (req, res) => {
     if (type !== 'Leisure' && room && room !== 'N/A') {
       const otherRoomSchedules = await FacultySchedule.find({
         faculty: { $ne: facultyId },
-        "timetable.day": day,
+        "timetable.day": cleanDay,
         "timetable.room": room
       }).populate("faculty", "name").lean();
 
       for (const otherDoc of otherRoomSchedules) {
         for (const slot of (otherDoc.timetable || [])) {
-          if (slot.day === day && slot.room === room) {
+          if (slot.day === cleanDay && slot.room === room) {
             const existingStart = timeToMinutes(slot.startTime);
             const existingEnd = timeToMinutes(slot.endTime);
             if (newStart < existingEnd && newEnd > existingStart) {
               const bookedBy = otherDoc.faculty?.name || "another faculty member";
               return res.status(409).json({
                 success: false,
-                message: `Room Collision: Room ${room} is already booked by ${bookedBy} for "${slot.subject}" on ${day} (${slot.startTime} - ${slot.endTime}).`
+                message: `Room Collision: Room ${room} is already booked by ${bookedBy} for "${slot.subject}" on ${cleanDay} (${slot.startTime} - ${slot.endTime}).`
               });
             }
           }
@@ -391,19 +407,19 @@ export const addScheduleSlot = async (req, res) => {
     if (type !== 'Leisure') {
       const otherClassSchedules = await FacultySchedule.find({
         faculty: { $ne: facultyId },
-        "timetable.day": day,
-        "timetable.branch": branch.toUpperCase(),
+        "timetable.day": cleanDay,
+        "timetable.branch": cleanBranch,
         "timetable.year": Number(year),
-        "timetable.section": section
+        "timetable.section": cleanSection
       }).populate("faculty", "name").lean();
 
       for (const otherDoc of otherClassSchedules) {
         for (const slot of (otherDoc.timetable || [])) {
           if (
-            slot.day === day &&
-            slot.branch === branch.toUpperCase() &&
+            slot.day === cleanDay &&
+            slot.branch === cleanBranch &&
             Number(slot.year) === Number(year) &&
-            slot.section === section
+            slot.section === cleanSection
           ) {
             const isBatchConflict = !batch || !slot.batch || Number(batch) === Number(slot.batch);
             if (isBatchConflict) {
@@ -413,7 +429,7 @@ export const addScheduleSlot = async (req, res) => {
                 const facName = otherDoc.faculty?.name || "another faculty member";
                 return res.status(409).json({
                   success: false,
-                  message: `Cohort Collision: ${branch.toUpperCase()} Year ${year}-${section} is already attending "${slot.subject}" with ${facName} on ${day} (${slot.startTime} - ${slot.endTime}).`
+                  message: `Cohort Collision: ${cleanBranch} Year ${year}-${cleanSection} is already attending "${slot.subject}" with ${facName} on ${cleanDay} (${slot.startTime} - ${slot.endTime}).`
                 });
               }
             }
@@ -423,10 +439,10 @@ export const addScheduleSlot = async (req, res) => {
     }
 
     const newSlot = {
-      day,
-      branch: branch.toUpperCase(),
-      year: Number(year),
-      section,
+      day: cleanDay,
+      branch: cleanBranch,
+      year: Number(year) || 1,
+      section: type === 'Leisure' ? 'N/A' : cleanSection,
       subject: type === 'Leisure' ? 'Leisure' : subject,
       room: type === 'Leisure' ? 'N/A' : room,
       type,
@@ -570,132 +586,72 @@ export const updateFacultyProfile = async (req, res) => {
 };
 
 /* ============================
-   MARK ATTENDANCE
+   MARK ATTENDANCE (ATOMIC & CONCURRENCY-SAFE)
 ============================ */
 export const markAttendance = async (req, res) => {
   try {
     const { classId, date, attendanceData } = req.body;
     const facultyId = req.userId;
-    const attendanceDate = normalizeDate(date);
+
+    if (!classId || !Array.isArray(attendanceData) || attendanceData.length === 0) {
+      return res.status(400).json({ success: false, message: "Class ID and attendance roster are required." });
+    }
 
     const scheduleDoc = await FacultySchedule.findOne(
       { "timetable._id": classId },
-      { "timetable.$": 1 }
-    );
-    if (!scheduleDoc) return res.status(404).json({ success: false, message: "Class not found" });
-    const schedule = scheduleDoc.timetable[0];
+      { faculty: 1, "timetable.$": 1 }
+    ).lean();
 
-    // 👇 ADD THIS: Determine weight based on class type
-    const classWeight = schedule.type === 'Lab' ? 3 : 1;
-
-    const newAbsentIds = attendanceData
-      .filter(r => r.status === "Absent")
-      .map(r => r.studentId);
-
-    const existingRecord = await Attendance.findOne({ scheduleId: classId, date: attendanceDate });
-
-    let isUpdate = false;
-    let oldAbsentIds = [];
-
-    if (existingRecord) {
-      isUpdate = true;
-      oldAbsentIds = existingRecord.absentees.map(id => id.toString());
-      existingRecord.absentees = newAbsentIds;
-      await existingRecord.save();
-    } else {
-      await Attendance.create({
-        scheduleId: classId,
-        date: attendanceDate,
-        facultyId,
-        branch: schedule.branch,
-        year: schedule.year,
-        section: schedule.section || schedule.batch,
-        subject: schedule.subject,
-        absentees: newAbsentIds
-      });
+    if (!scheduleDoc || !scheduleDoc.timetable?.[0]) {
+      return res.status(404).json({ success: false, message: "Class not found" });
     }
+    if (String(scheduleDoc.faculty) !== String(facultyId)) {
+      return res.status(403).json({ success: false, message: "Forbidden: You can only mark attendance for your own scheduled classes." });
+    }
+
+    const schedule = scheduleDoc.timetable[0];
+    const sectionVal = schedule.section || String(schedule.batch || "A");
 
     const students = await Student.find({
       branch: schedule.branch,
       year: schedule.year,
-      section: schedule.section || schedule.batch
+      section: sectionVal,
+      isGraduated: false
+    }).select("_id rollno name").lean();
+
+    const newAbsentIds = attendanceData
+      .filter((r) => r.status === "Absent")
+      .map((r) => String(r.studentId));
+
+    const { isUpdate, attendanceDate } = await commitClassAttendance({
+      scheduleId: classId,
+      facultyId,
+      date: date || new Date(),
+      branch: schedule.branch,
+      year: schedule.year,
+      section: sectionVal,
+      subject: schedule.subject,
+      type: schedule.type || "Lecture",
+      students,
+      absentIds: newAbsentIds,
+      consolidationMode: "MANUAL_OVERRIDE",
+      isConsolidated: true,
     });
-
-    const bulkOps = students.map(student => {
-      const studentIdStr = student._id.toString();
-      const recordInRequest = attendanceData.find(r => r.studentId.toString() === studentIdStr);
-
-      if (!recordInRequest) return null;
-
-      const isNowAbsent = recordInRequest.status === "Absent";
-      let currentRecords = student.attendanceRecord ? JSON.parse(JSON.stringify(student.attendanceRecord)) : [];
-      let subIndex = currentRecords.findIndex(r => r.subject === schedule.subject);
-
-      let subRec;
-      if (subIndex === -1) {
-        subRec = { subject: schedule.subject, totalClasses: 0, presentClasses: 0, percentage: 0 };
-        currentRecords.push(subRec);
-        subIndex = currentRecords.length - 1;
-      } else {
-        subRec = currentRecords[subIndex];
-      }
-
-      // 👇 APPLY THE WEIGHT HERE INSTEAD OF 1
-      if (!isUpdate || subRec.totalClasses === 0) {
-        subRec.totalClasses += classWeight;
-        if (!isNowAbsent) subRec.presentClasses += classWeight;
-      } else {
-        const wasAbsent = oldAbsentIds.includes(studentIdStr);
-        if (wasAbsent && !isNowAbsent) {
-          subRec.presentClasses += classWeight;
-        } else if (!wasAbsent && isNowAbsent) {
-          subRec.presentClasses -= classWeight;
-        }
-      }
-
-      subRec.percentage = subRec.totalClasses > 0 ? (subRec.presentClasses / subRec.totalClasses) * 100 : 100;
-      currentRecords[subIndex] = subRec;
-
-      const globalTotal = currentRecords.reduce((acc, curr) => acc + (Number(curr.totalClasses) || 0), 0);
-      const globalPresent = currentRecords.reduce((acc, curr) => acc + (Number(curr.presentClasses) || 0), 0);
-
-      const attendanceSummary = {
-        totalClasses: globalTotal,
-        presentClasses: globalPresent,
-        percentage: globalTotal > 0 ? (globalPresent / globalTotal) * 100 : 100
-      };
-
-      return {
-        updateOne: {
-          filter: { _id: student._id },
-          update: {
-            $set: {
-              attendanceRecord: currentRecords,
-              attendanceSummary: attendanceSummary
-            }
-          }
-        }
-      };
-    }).filter(Boolean);
-
-    if (bulkOps.length > 0) {
-      await Student.bulkWrite(bulkOps);
-    }
 
     // 📝 Log Attendance Action
     await logAction({
       actionType: 'MARK_ATTENDANCE',
       title: isUpdate ? 'Attendance Updated' : 'Attendance Marked',
-      message: `${schedule.subject} for ${schedule.branch} ${schedule.year}-${schedule.section || schedule.batch}`,
-      actor: { userId: facultyId, role: 'Faculty' },
+      message: `${schedule.subject} for ${schedule.branch} ${schedule.year}-${sectionVal}`,
+      actor: { userId: facultyId, role: 'Faculty', name: req.faculty?.name },
       metadata: { classId, date: attendanceDate }
     });
 
     // 🤖 Autonomously dispatch Telegram report (Patent Claim 1f, 8, 10g)
-    const faculty = await Faculty.findById(facultyId);
+    const absentSet = new Set(newAbsentIds);
     const absentRollNos = students
-      .filter(s => newAbsentIds.includes(s._id.toString()))
-      .map(s => s.rollno)
+      .filter((s) => absentSet.has(String(s._id)))
+      .map((s) => s.rollno)
       .filter(Boolean);
 
     let telegramReport = null;
@@ -704,14 +660,14 @@ export const markAttendance = async (req, res) => {
         subject: schedule.subject,
         branch: schedule.branch,
         year: schedule.year,
-        section: schedule.section || schedule.batch,
-        facultyName: faculty?.name || "Faculty Member",
-        presentCount: students.length - newAbsentIds.length,
-        absentCount: newAbsentIds.length,
+        section: sectionVal,
+        facultyName: req.faculty?.name || "Faculty Member",
+        presentCount: Math.max(0, students.length - absentSet.size),
+        absentCount: absentSet.size,
         totalStudents: students.length,
         absentRollNumbers: absentRollNos,
         date: attendanceDate.toLocaleDateString("en-US", { weekday: "short", year: "numeric", month: "short", day: "numeric" }),
-        timeSlot: schedule.time || "Lecture Period"
+        timeSlot: schedule.startTime && schedule.endTime ? `${schedule.startTime} - ${schedule.endTime}` : "Lecture Period"
       });
     } catch (tgErr) {
       console.warn("[markAttendance] Telegram dispatch skipped:", tgErr.message);
@@ -798,15 +754,17 @@ export const searchFaculty = async (req, res) => {
 
     // Search by Name OR FacultyID OR Email
     // 'i' makes it case-insensitive
+    const safeQ = escapeRegex(q.trim());
     const faculty = await Faculty.find({
       $or: [
-        { name: { $regex: q, $options: "i" } },
-        { facultyId: { $regex: q, $options: "i" } },
-        { mail: { $regex: q, $options: "i" } }
+        { name: { $regex: safeQ, $options: "i" } },
+        { facultyId: { $regex: safeQ, $options: "i" } },
+        { mail: { $regex: safeQ, $options: "i" } }
       ]
     })
-      .select("name facultyId department designation image mail phno") // Select only needed fields
-      .limit(10); // Limit results for performance
+      .select("name facultyId department designation image mail phno")
+      .limit(10)
+      .lean();
 
     res.json({ success: true, faculty });
 
@@ -872,13 +830,6 @@ export const getMySchedule = async (req, res) => {
 
 
 
-// Helper to normalize dates to midnight UTC to prevent duplication
-const normalizeDate = (dateStr) => {
-  const d = new Date(dateStr);
-  d.setUTCHours(0, 0, 0, 0);
-  return d;
-};
-
 export const getStudentsBySection = async (req, res) => {
   try {
     const { year, branch, section } = req.query;
@@ -889,7 +840,7 @@ export const getStudentsBySection = async (req, res) => {
     };
     if (section && section !== "N/A") query.section = section;
 
-    const students = await Student.find(query).sort({ rollno: 1 }).select("name rollno image _id phno");
+    const students = await Student.find(query).sort({ rollno: 1 }).select("name rollno image _id phno").lean();
     res.json({ success: true, students });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -898,7 +849,7 @@ export const getStudentsBySection = async (req, res) => {
 
 
 /* ============================
-   GET SECTION ANALYTICS - UNCHANGED
+   GET SECTION ANALYTICS
 ============================ */
 export const getSectionAnalytics = async (req, res) => {
   try {
@@ -907,13 +858,13 @@ export const getSectionAnalytics = async (req, res) => {
 
     const studentQuery = {
       year: Number(year),
-      branch: { $regex: new RegExp(`^${branch}$`, "i") }
+      branch: { $regex: new RegExp(`^${escapeRegex(branch)}$`, "i") }
     };
     if (section && section !== 'ALL') {
-      studentQuery.section = { $regex: new RegExp(`^${section}$`, "i") };
+      studentQuery.section = { $regex: new RegExp(`^${escapeRegex(section)}$`, "i") };
     }
 
-    const students = await Student.find(studentQuery).select("name rollno mail phno attendanceRecord branch year section");
+    const students = await Student.find(studentQuery).select("name rollno mail phno attendanceRecord branch year section").lean();
 
     const analytics = students.map(student => {
       // 🔥 FIX: Ensure we find the subject record case-insensitively
@@ -949,12 +900,16 @@ export const getSectionAnalytics = async (req, res) => {
 };
 
 /* ============================
-   GET EXISTING ATTENDANCE - UNCHANGED
+   GET EXISTING ATTENDANCE (UTC-NORMALIZED)
 ============================ */
 export const getAttendanceStatus = async (req, res) => {
   try {
     const { classId, date } = req.query;
-    const record = await Attendance.findOne({ scheduleId: classId, date: new Date(date) });
+    if (!classId || !date) return res.json({ success: true, exists: false });
+    const record = await Attendance.findOne({
+      scheduleId: classId,
+      date: normalizeDate(date)
+    }).lean();
     if (!record) return res.json({ success: true, exists: false });
     res.json({ success: true, exists: true, absentees: record.absentees });
   } catch (error) {
@@ -1161,42 +1116,44 @@ export const markNeuralAttendance = async (req, res) => {
   try {
     const { classId, date, verifiedStudents, telemetrySummary } = req.body;
     const facultyId = req.userId;
-    const attendanceDate = normalizeDate(date || new Date());
 
     const scheduleDoc = await FacultySchedule.findOne(
       { "timetable._id": classId },
-      { "timetable.$": 1 }
-    );
-    if (!scheduleDoc) return res.status(404).json({ success: false, message: "Class not found" });
-    const schedule = scheduleDoc.timetable[0];
+      { faculty: 1, "timetable.$": 1 }
+    ).lean();
+    if (!scheduleDoc || !scheduleDoc.timetable?.[0]) {
+      return res.status(404).json({ success: false, message: "Class not found" });
+    }
+    if (String(scheduleDoc.faculty) !== String(facultyId)) {
+      return res.status(403).json({ success: false, message: "Forbidden: You can only record neural attendance for your own scheduled classes." });
+    }
 
-    const classWeight = schedule.type === 'Lab' ? 3 : 1;
+    const schedule = scheduleDoc.timetable[0];
+    const sectionVal = schedule.section || String(schedule.batch || "A");
 
     // Fetch all students belonging to this class
     const students = await Student.find({
       branch: schedule.branch,
       year: schedule.year,
-      section: schedule.section || schedule.batch,
+      section: sectionVal,
       isGraduated: false
-    });
+    }).select("_id rollno name").lean();
 
     if (!students.length) {
       return res.status(404).json({ success: false, message: "No enrolled students found for this class section." });
     }
 
-    // Extract set of verified roll numbers (upper-cased and trimmed)
     const verifiedRollSet = new Set(
-      (verifiedStudents || []).map(item => {
+      (verifiedStudents || []).map((item) => {
         const roll = typeof item === "string" ? item : item.rollno;
         return roll ? String(roll).trim().toUpperCase() : null;
       }).filter(Boolean)
     );
 
-    // Map into present vs absent
-    const attendanceData = students.map(student => {
+    const attendanceData = students.map((student) => {
       const isPresent = verifiedRollSet.has(student.rollno.trim().toUpperCase());
       return {
-        studentId: student._id.toString(),
+        studentId: String(student._id),
         rollno: student.rollno,
         name: student.name,
         status: isPresent ? "Present" : "Absent"
@@ -1204,119 +1161,58 @@ export const markNeuralAttendance = async (req, res) => {
     });
 
     const newAbsentIds = attendanceData
-      .filter(r => r.status === "Absent")
-      .map(r => r.studentId);
+      .filter((r) => r.status === "Absent")
+      .map((r) => r.studentId);
 
-    const existingRecord = await Attendance.findOne({ scheduleId: classId, date: attendanceDate });
-    let isUpdate = false;
-    let oldAbsentIds = [];
+    const presentCount = attendanceData.filter((a) => a.status === "Present").length;
+    const absentCount = attendanceData.filter((a) => a.status === "Absent").length;
 
-    if (existingRecord) {
-      isUpdate = true;
-      oldAbsentIds = existingRecord.absentees.map(id => id.toString());
-      existingRecord.absentees = newAbsentIds;
-      await existingRecord.save();
-    } else {
-      await Attendance.create({
-        scheduleId: classId,
-        date: attendanceDate,
-        facultyId,
-        branch: schedule.branch,
-        year: schedule.year,
-        section: schedule.section || schedule.batch,
-        subject: schedule.subject,
-        absentees: newAbsentIds
-      });
-    }
+    const normalizedDt = normalizeDate(date || new Date());
+    const cryptographicSignature = crypto
+      .createHash("sha256")
+      .update(`${classId}_${normalizedDt.toISOString().slice(0, 10)}_${presentCount}_${absentCount}`)
+      .digest("hex")
+      .slice(0, 16);
 
-    // Bulk update student cumulative records
-    const bulkOps = students.map(student => {
-      const studentIdStr = student._id.toString();
-      const recordInRequest = attendanceData.find(r => r.studentId === studentIdStr);
-      if (!recordInRequest) return null;
-
-      const isNowAbsent = recordInRequest.status === "Absent";
-      let currentRecords = student.attendanceRecord ? JSON.parse(JSON.stringify(student.attendanceRecord)) : [];
-      let subIndex = currentRecords.findIndex(r => r.subject === schedule.subject);
-
-      let subRec;
-      if (subIndex === -1) {
-        subRec = { subject: schedule.subject, totalClasses: 0, presentClasses: 0, percentage: 0 };
-        currentRecords.push(subRec);
-        subIndex = currentRecords.length - 1;
-      } else {
-        subRec = currentRecords[subIndex];
-      }
-
-      if (!isUpdate || subRec.totalClasses === 0) {
-        subRec.totalClasses += classWeight;
-        if (!isNowAbsent) subRec.presentClasses += classWeight;
-      } else {
-        const wasAbsent = oldAbsentIds.includes(studentIdStr);
-        if (wasAbsent && !isNowAbsent) {
-          subRec.presentClasses += classWeight;
-        } else if (!wasAbsent && isNowAbsent) {
-          subRec.presentClasses -= classWeight;
-        }
-      }
-
-      subRec.percentage = subRec.totalClasses > 0 ? (subRec.presentClasses / subRec.totalClasses) * 100 : 100;
-      currentRecords[subIndex] = subRec;
-
-      const globalTotal = currentRecords.reduce((acc, curr) => acc + (Number(curr.totalClasses) || 0), 0);
-      const globalPresent = currentRecords.reduce((acc, curr) => acc + (Number(curr.presentClasses) || 0), 0);
-
-      const attendanceSummary = {
-        totalClasses: globalTotal,
-        presentClasses: globalPresent,
-        percentage: globalTotal > 0 ? (globalPresent / globalTotal) * 100 : 100
-      };
-
-      return {
-        updateOne: {
-          filter: { _id: student._id },
-          update: {
-            $set: {
-              attendanceRecord: currentRecords,
-              attendanceSummary: attendanceSummary
-            }
-          }
-        }
-      };
-    }).filter(Boolean);
-
-    if (bulkOps.length > 0) {
-      await Student.bulkWrite(bulkOps);
-    }
-
-    const presentCount = attendanceData.filter(a => a.status === "Present").length;
-    const absentCount = attendanceData.filter(a => a.status === "Absent").length;
+    // Atomic, multi-user concurrency-safe attendance & student record sync
+    const { attendanceDate } = await commitClassAttendance({
+      scheduleId: classId,
+      facultyId,
+      date: normalizedDt,
+      branch: schedule.branch,
+      year: schedule.year,
+      section: sectionVal,
+      subject: schedule.subject,
+      type: schedule.type || "Lecture",
+      students,
+      absentIds: newAbsentIds,
+      consolidationMode: "NEURAL_AUTO",
+      isConsolidated: true,
+      telegramDispatched: true,
+      cryptographicSignature,
+    });
 
     // 📝 Log Neural Attendance Action
     await logAction({
       actionType: 'AI_AUTO_ATTENDANCE',
       title: 'Neural Face Attendance Logged',
-      message: `VisOra Engine verified ${presentCount}/${students.length} students present for ${schedule.subject} (${schedule.branch} ${schedule.year}-${schedule.section || schedule.batch})`,
-      actor: { userId: facultyId, role: 'Faculty' },
+      message: `VisOra Engine verified ${presentCount}/${students.length} students present for ${schedule.subject} (${schedule.branch} ${schedule.year}-${sectionVal})`,
+      actor: { userId: facultyId, role: 'Faculty', name: req.faculty?.name },
       metadata: {
         classId,
         date: attendanceDate,
         presentCount,
         absentCount,
         totalStudents: students.length,
+        cryptographicSignature,
         patentRef: "202641036876",
         telemetry: telemetrySummary || {}
       }
     });
 
-    // 🤖 Autonomously dispatch Telegram report (Patent Claim 1f, 8, 10g)
-    const faculty = await Faculty.findById(facultyId);
     const absentRollNos = attendanceData
-      .filter(a => a.status === "Absent")
-      .map(a => {
-        const std = students.find(s => s._id.toString() === a.studentId);
-        return std?.rollno || "";
-      })
+      .filter((a) => a.status === "Absent")
+      .map((a) => a.rollno)
       .filter(Boolean);
 
     let telegramReport = null;
@@ -1325,15 +1221,15 @@ export const markNeuralAttendance = async (req, res) => {
         subject: schedule.subject,
         branch: schedule.branch,
         year: schedule.year,
-        section: schedule.section || schedule.batch,
-        facultyName: faculty?.name || "Faculty Member",
+        section: sectionVal,
+        facultyName: req.faculty?.name || "Faculty Member",
         presentCount,
         absentCount,
         totalStudents: students.length,
         absentRollNumbers: absentRollNos,
         randomOffsetMin: telemetrySummary?.randomOffsetMin || 15,
-        date: new Date(attendanceDate).toLocaleDateString("en-US", { weekday: "short", year: "numeric", month: "short", day: "numeric" }),
-        timeSlot: schedule.time || "Lecture Period"
+        date: attendanceDate.toLocaleDateString("en-US", { weekday: "short", year: "numeric", month: "short", day: "numeric" }),
+        timeSlot: schedule.startTime && schedule.endTime ? `${schedule.startTime} - ${schedule.endTime}` : "Lecture Period"
       });
     } catch (tgErr) {
       console.warn("[markNeuralAttendance] Telegram dispatch skipped:", tgErr.message);
@@ -1348,8 +1244,9 @@ export const markNeuralAttendance = async (req, res) => {
         absentCount,
         attendanceDate
       },
-      presentStudents: attendanceData.filter(a => a.status === "Present"),
-      absentStudents: attendanceData.filter(a => a.status === "Absent"),
+      cryptographicSignature,
+      presentStudents: attendanceData.filter((a) => a.status === "Present"),
+      absentStudents: attendanceData.filter((a) => a.status === "Absent"),
       telegramDispatched: Boolean(telegramReport?.success),
       telegramMode: telegramReport?.mode || "SIMULATED"
     });
@@ -1465,11 +1362,15 @@ export const getNeuralConsolidatedAttendance = async (req, res) => {
 
     let schedule = null;
     if (classId && mongoose.Types.ObjectId.isValid(classId)) {
-      schedule = await FacultySchedule.findById(classId);
+      const scheduleDoc = await FacultySchedule.findOne(
+        { "timetable._id": classId },
+        { "timetable.$": 1 }
+      ).lean();
+      schedule = scheduleDoc?.timetable?.[0] || null;
     }
 
     const branch = schedule?.branch || req.query.branch;
-    const year = schedule?.year || req.query.year;
+    const year = schedule?.year || (req.query.year ? Number(req.query.year) : undefined);
     const section = (schedule?.section || schedule?.batch) || req.query.section;
     const subject = schedule?.subject || req.query.subject;
 
@@ -1578,7 +1479,11 @@ export const sendTelegramAttendanceReport = async (req, res) => {
 
     let schedule = null;
     if (classId && mongoose.Types.ObjectId.isValid(classId)) {
-      schedule = await FacultySchedule.findById(classId);
+      const scheduleDoc = await FacultySchedule.findOne(
+        { "timetable._id": classId },
+        { "timetable.$": 1 }
+      ).lean();
+      schedule = scheduleDoc?.timetable?.[0] || null;
     }
 
     // Cryptographic verification signature (Patent Claim 8)
@@ -1597,7 +1502,7 @@ export const sendTelegramAttendanceReport = async (req, res) => {
       absentRollNumbers: absentRollNumbers || [],
       randomOffsetMin: Number(randomOffsetMin) || 15,
       date: date || new Date().toLocaleDateString("en-US", { weekday: "short", year: "numeric", month: "short", day: "numeric" }),
-      timeSlot: timeSlot || schedule?.time || "Scheduled Period"
+      timeSlot: timeSlot || (schedule?.startTime && schedule?.endTime ? `${schedule.startTime} - ${schedule.endTime}` : "Scheduled Period")
     });
 
     // 📝 Log Telegram Dispatch
@@ -1672,44 +1577,46 @@ export const resolveDispute = async (req, res) => {
       return res.status(404).json({ success: false, message: "Attendance record not found." });
     }
 
-    const faculty = await Faculty.findById(facultyId).select("name mail department");
-    const student = await Student.findById(studentId);
+    // Ownership check: only the faculty who owns this session can resolve its disputes
+    if (String(attendance.facultyId) !== String(facultyId)) {
+      return res.status(403).json({
+        success: false,
+        message: "Forbidden: Only the assigned class faculty can resolve this dispute."
+      });
+    }
+
+    const faculty = await Faculty.findById(facultyId).select("name mail department").lean();
+    const student = await Student.findById(studentId).select("_id name rollno").lean();
     if (!student) {
       return res.status(404).json({ success: false, message: "Student record not found." });
     }
 
     if (decision === 'APPROVE') {
-      // 1. Remove student from absentees in the attendance document
-      await Attendance.findByIdAndUpdate(attendanceId, {
-        $pull: { absentees: student._id }
-      });
+      // 1. Atomically remove student ONLY IF still in absentees (prevents double-click double-credit!)
+      const pulledRecord = await Attendance.findOneAndUpdate(
+        { _id: attendanceId, absentees: student._id },
+        { $pull: { absentees: student._id } },
+        { new: true }
+      );
 
-      // 2. Adjust student cumulative attendanceRecord and summary
-      if (attendance.subject && Array.isArray(student.attendanceRecord)) {
-        const subIndex = student.attendanceRecord.findIndex(
-          r => r.subject?.trim().toLowerCase() === attendance.subject?.trim().toLowerCase()
+      if (!pulledRecord) {
+        return res.status(409).json({
+          success: false,
+          message: "This student is already marked Present for this session."
+        });
+      }
+
+      // 2. Atomically credit student's subject record & attendanceSummary.presentClasses (race-free!)
+      const classWeight = attendance.type === "Lab" ? 3 : 1;
+      if (attendance.subject) {
+        await Student.updateOne(
+          { _id: student._id },
+          buildAtomicSubjectDeltaPipeline({
+            subject: attendance.subject,
+            deltaTotal: 0,
+            deltaPresent: classWeight,
+          })
         );
-        if (subIndex !== -1) {
-          student.attendanceRecord[subIndex].presentClasses = Math.min(
-            student.attendanceRecord[subIndex].totalClasses,
-            (student.attendanceRecord[subIndex].presentClasses || 0) + 1
-          );
-          const subTotal = student.attendanceRecord[subIndex].totalClasses || 1;
-          student.attendanceRecord[subIndex].percentage = Number(
-            ((student.attendanceRecord[subIndex].presentClasses / subTotal) * 100).toFixed(1)
-          );
-        }
-
-        const grandTotal = student.attendanceRecord.reduce((acc, r) => acc + (r.totalClasses || 0), 0);
-        const grandPresent = student.attendanceRecord.reduce((acc, r) => acc + (r.presentClasses || 0), 0);
-        if (grandTotal > 0) {
-          student.attendanceSummary = student.attendanceSummary || {};
-          student.attendanceSummary.totalClasses = grandTotal;
-          student.attendanceSummary.attendedClasses = grandPresent;
-          student.attendanceSummary.percentage = Number(((grandPresent / grandTotal) * 100).toFixed(1));
-        }
-
-        await student.save();
       }
 
       // 3. Notify student of approval

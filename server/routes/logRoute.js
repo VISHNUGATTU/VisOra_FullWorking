@@ -1,30 +1,35 @@
 import express from 'express';
-import { 
-  getAdminLogs, 
-  getFacultyLogs, 
-  getStudentLogs, 
-  deleteLogById, 
-  deleteAdminLogs, 
-  deleteFacultyLogs, 
+import {
+  getAdminLogs,
+  getFacultyLogs,
+  getStudentLogs,
+  deleteLogById,
+  deleteAdminLogs,
+  deleteFacultyLogs,
   deleteStudentLogs,
-  createLog 
+  createLog
 } from '../controllers/logController.js';
-import {facultyAuth} from "../middlewares/authFaculty.js"
+import authAdmin from '../middlewares/authAdmin.js';
+import { facultyAuth } from '../middlewares/authFaculty.js';
+import { studentAuth } from '../middlewares/authStudent.js';
+import { authAnyRole } from '../middlewares/authAnyRole.js';
+
 const logRouter = express.Router();
 
-logRouter.post('/create', createLog);
+// Manual log creation restricted to Admin
+logRouter.post('/create', authAdmin, createLog);
 
-// Get Logs
-logRouter.get('/admin', getAdminLogs);
+// Role-scoped log retrieval (strict per-user isolation for Faculty & Student)
+logRouter.get('/admin', authAdmin, getAdminLogs);
 logRouter.get('/faculty', facultyAuth, getFacultyLogs);
-logRouter.get('/student', getStudentLogs);
+logRouter.get('/student', studentAuth, getStudentLogs);
 
-// Delete Logs
-logRouter.delete('/admin', deleteAdminLogs);
-logRouter.delete('/faculty', deleteFacultyLogs);
-logRouter.delete('/student', deleteStudentLogs);
+// Role-scoped bulk log clearing (Faculty & Student clear ONLY their own logs!)
+logRouter.delete('/admin', authAdmin, deleteAdminLogs);
+logRouter.delete('/faculty', facultyAuth, deleteFacultyLogs);
+logRouter.delete('/student', studentAuth, deleteStudentLogs);
 
-// Delete Single Log (Standardized path)
-logRouter.delete('/:id', deleteLogById); 
+// Single log deletion (owner OR Admin enforced in controller)
+logRouter.delete('/:id', authAnyRole, deleteLogById);
 
 export default logRouter;

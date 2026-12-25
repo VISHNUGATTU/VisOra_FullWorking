@@ -4,7 +4,6 @@ import {
   X, User, Trash2, Grid, AlertTriangle, Layers 
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios'; 
 import { useAppContext } from '../../context/AppContext'; 
 import toast from 'react-hot-toast';
 
@@ -18,7 +17,7 @@ const getOrdinal = (n) => {
 
 const FacultySchedule = () => {
   const navigate = useNavigate();
-  const { user, facultyInfo } = useAppContext(); 
+  const { axios, user, facultyInfo } = useAppContext(); 
   
   const [selectedClass, setSelectedClass] = useState(null);
   const [classToDelete, setClassToDelete] = useState(null); 
@@ -38,9 +37,7 @@ const FacultySchedule = () => {
 
     try {
       setLoading(true);
-      const res = await axios.get('/api/faculty/schedule', { 
-        headers: { Authorization: `Bearer ${user.token}` } 
-      });
+      const res = await axios.get('/api/faculty/schedule');
 
       if (res.data.success) {
         setScheduleData(prev => ({ ...prev, ...res.data.schedule }));
@@ -51,7 +48,7 @@ const FacultySchedule = () => {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [axios, user?.token]);
 
   // --- INITIAL EFFECT ---
   useEffect(() => {
@@ -66,9 +63,7 @@ const FacultySchedule = () => {
   const confirmDeleteClass = async () => {
     if (!classToDelete) return;
     try {
-        const res = await axios.delete(`/api/faculty/schedule/${classToDelete}`, { 
-            headers: { Authorization: `Bearer ${user.token}` } 
-        });
+        const res = await axios.delete(`/api/faculty/schedule/${classToDelete}`);
         
         if (res.data.success) {
             toast.success("Class removed from schedule");

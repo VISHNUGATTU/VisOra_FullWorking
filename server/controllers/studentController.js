@@ -8,6 +8,7 @@ import { v2 as cloudinary } from "cloudinary";
 import { logAction } from "../configs/logger.js"; // ✅ Imported Logger
 import neuralService from "../services/neuralService.js"; // 🧠 VisOra Neural Identity Engine
 import { getCookieOptions, getClearCookieOptions } from "../utils/authToken.js";
+import { escapeRegex } from "../utils/attendanceSync.js";
 
 
 /* ============================
@@ -499,7 +500,17 @@ export const updateStudentPassword = async (req, res) => {
     const { currentPassword, newPassword } = req.body;
     const studentId = req.userId;
 
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ success: false, message: "Current and new passwords are required." });
+    }
+    if (String(newPassword).length < 6) {
+      return res.status(400).json({ success: false, message: "New password must be at least 6 characters." });
+    }
+
     const student = await Student.findById(studentId);
+    if (!student) {
+      return res.status(404).json({ success: false, message: "Student not found." });
+    }
 
     const isMatch = await bcrypt.compare(currentPassword, student.password);
     if (!isMatch) {
@@ -511,7 +522,6 @@ export const updateStudentPassword = async (req, res) => {
 
     await Student.findByIdAndUpdate(studentId, { password: hashedPassword });
 
-    // 📝 Log Password Change
     await logAction({
       actionType: 'UPDATE_PASSWORD',
       title: 'Student Password Changed',
@@ -641,15 +651,19 @@ export const getStudentByRoll = async (req, res) => {
 export const searchStudents = async (req, res) => {
   try {
     const { q } = req.query;
-    if (!q) return res.json({ success: true, students: [] });
+    if (!q || !String(q).trim()) return res.json({ success: true, students: [] });
 
+    const safeQ = escapeRegex(String(q).trim());
     const students = await Student.find({
       $or: [
-        { name: { $regex: q, $options: "i" } },
-        { rollno: { $regex: q, $options: "i" } },
-        { mail: { $regex: q, $options: "i" } }
+        { name: { $regex: safeQ, $options: "i" } },
+        { rollno: { $regex: safeQ, $options: "i" } },
+        { mail: { $regex: safeQ, $options: "i" } }
       ]
-    }).limit(10).select("-password");
+    })
+      .limit(10)
+      .select("-password")
+      .lean();
 
     res.json({ success: true, students });
   } catch (error) {
@@ -668,7 +682,7 @@ export const getAttendanceHistory = async (req, res) => {
 
     const studentYear = Number(student.year);
 
-    // Find ALL attendance records for this student's class (or where student was specifically recorded as absentee)
+    // Bounded history query for snappy performance on large databases
     const records = await Attendance.find({
       $or: [
         { branch: student.branch, year: studentYear, section: student.section },
@@ -676,6 +690,7 @@ export const getAttendanceHistory = async (req, res) => {
       ]
     })
       .sort({ date: -1 })
+      .limit(500)
       .populate("facultyId", "name mail image")
       .lean();
 
@@ -746,6 +761,25 @@ export const disputeAttendance = async (req, res) => {
 
     const attendance = await Attendance.findById(attendanceId).populate("facultyId", "name mail _id");
     if (!attendance) return res.status(404).json({ success: false, message: "Attendance record not found" });
+
+    // Verify this student is actually marked absent on this record
+    const isActuallyAbsent = Array.isArray(attendance.absentees) &&
+      attendance.absentees.some((absId) => String(absId) === String(student._id));
+    if (!isActuallyAbsent) {
+      return res.status(400).json({ success: false, message: "You are already marked Present for this session." });
+    }
+
+    // Prevent duplicate spam disputes for the same session
+    const existingDispute = await Notification.findOne({
+      "sender.id": student._id,
+      "metadata.attendanceId": attendance._id,
+    }).lean();
+    if (existingDispute) {
+      return res.status(409).json({
+        success: false,
+        message: "You have already submitted a dispute for this session."
+      });
+    }
 
     const facultyTargetId = attendance.facultyId?._id || attendance.facultyId;
 
@@ -923,7 +957,8 @@ export const getStudentFullSchedule = async (req, res) => {
         if (
           Number(slot.year) === Number(student.year) &&
           slot.branch === student.branch &&
-          slot.section === student.section
+          slot.section === student.section &&
+          fullWeek[slot.day]
         ) {
           fullWeek[slot.day].push({
             subject: slot.subject,
@@ -982,19 +1017,54 @@ export const getSettings = async (req, res) => {
 export const updateProfile = async (req, res) => {
   try {
     const { mail, phno } = req.body;
+    const updates = {};
 
-    // ✅ Changed req.user.id to req.userId to match your middleware
+    if (mail !== undefined) {
+      const cleanMail = String(mail).trim().toLowerCase();
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(cleanMail)) {
+        return res.status(400).json({ success: false, message: 'Invalid email format' });
+      }
+      const mailConflict = await Student.findOne({ mail: cleanMail, _id: { $ne: req.userId } }).lean();
+      if (mailConflict) {
+        return res.status(409).json({ success: false, message: 'Email address is already in use' });
+      }
+      updates.mail = cleanMail;
+    }
+
+    if (phno !== undefined) {
+      const cleanPhno = String(phno).trim();
+      if (!/^\d{10}$/.test(cleanPhno)) {
+        return res.status(400).json({ success: false, message: 'Phone number must be exactly 10 digits' });
+      }
+      const phoneConflict = await Student.findOne({ phno: cleanPhno, _id: { $ne: req.userId } }).lean();
+      if (phoneConflict) {
+        return res.status(409).json({ success: false, message: 'Phone number is already in use' });
+      }
+      updates.phno = cleanPhno;
+    }
+
     const updatedStudent = await Student.findByIdAndUpdate(
       req.userId,
-      { mail, phno },
+      { $set: updates },
       { new: true, runValidators: true }
-    );
+    ).select("-password").lean();
 
     if (!updatedStudent) {
       return res.status(404).json({ success: false, message: 'Student not found' });
     }
 
-    res.status(200).json({ success: true, message: 'Profile updated successfully' });
+    await logAction({
+      actionType: 'UPDATE_PROFILE',
+      title: 'Student Profile Updated',
+      actor: { userId: req.userId, role: 'Student', name: updatedStudent.name, ipAddress: req.ip }
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully',
+      student: updatedStudent
+    });
   } catch (error) {
     console.error('Error updating profile:', error);
     res.status(500).json({ success: false, message: 'Server error while updating profile' });
@@ -1136,6 +1206,7 @@ export const syncAllStudentsToNeural = async (req, res) => {
       message: `Neural sync complete: ${enrolledCount} enrolled, ${failedCount} failed.`,
       total: studentsWithPhotos.length,
       enrolled: enrolledCount,
+      synced: enrolledCount,
       failed: failedCount,
       errors: errors.slice(0, 10)
     });

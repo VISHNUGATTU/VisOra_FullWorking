@@ -109,6 +109,7 @@ class CameraWorker:
         self._stop_event = threading.Event()
         self._thread: Optional[threading.Thread] = None
         self._snapshot_lock = threading.Lock()
+        self._meta_lock = threading.Lock()
         self._latest_snapshot_jpeg: Optional[bytes] = None
 
         self.status = "REGISTERED"  # REGISTERED | RUNNING | RECONNECTING | STOPPED | COMPLETED | ERROR
@@ -128,11 +129,12 @@ class CameraWorker:
         year: Optional[int] = None,
         section: str = "",
     ):
-        self.session_id = session_id
-        self.subject = subject or self.subject
-        self.branch = branch or self.branch
-        self.year = year if year is not None else self.year
-        self.section = section or self.section
+        with self._meta_lock:
+            self.session_id = session_id
+            self.subject = subject or self.subject
+            self.branch = branch or self.branch
+            self.year = year if year is not None else self.year
+            self.section = section or self.section
 
     def start(self):
         if self._thread and self._thread.is_alive():
@@ -179,17 +181,26 @@ class CameraWorker:
             backoff = 1.0
             self.status = "RUNNING"
             self.last_error = None
-            session = session_manager.get_or_create(
-                session_id=self.session_id,
-                subject=self.subject,
-                branch=self.branch,
-                section=self.section,
-                year=self.year,
-            )
+            active_session_id = None
+            session = None
 
             try:
                 while not self._stop_event.is_set():
                     loop_t0 = time.perf_counter()
+                    # Hot-swap AuditSession safely if APScheduler attaches a new lecture while running
+                    with self._meta_lock:
+                        desired_sid = self.session_id
+                        desired_meta = (self.subject, self.branch, self.section, self.year)
+                    if session is None or desired_sid != active_session_id:
+                        session = session_manager.get_or_create(
+                            session_id=desired_sid,
+                            subject=desired_meta[0],
+                            branch=desired_meta[1],
+                            section=desired_meta[2],
+                            year=desired_meta[3],
+                        )
+                        active_session_id = desired_sid
+
                     ok, frame = cap.read()
                     if not ok or frame is None:
                         if is_file_source:

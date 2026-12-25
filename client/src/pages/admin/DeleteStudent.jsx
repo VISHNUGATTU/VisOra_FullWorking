@@ -30,7 +30,7 @@ const DeleteStudent = () => {
 
     const delay = setTimeout(async () => {
       try {
-        const { data } = await axios.get(`/api/student/search?q=${query}`);
+        const { data } = await axios.get(`/api/student/search?q=${encodeURIComponent(query)}`);
         setResults(data.students || []);
       } catch {
         setResults([]);
@@ -61,7 +61,7 @@ const DeleteStudent = () => {
       // Using student._id is safer than rollno for backend deletions
       await axios.delete(`/api/student/delete/${student._id}`);
 
-      toast.success("Student deleted permanentely.");
+      toast.success("Student deleted permanently.");
 
       // STEP 3: Reset Form & UI
       setStudent(null);

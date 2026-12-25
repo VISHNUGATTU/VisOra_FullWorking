@@ -58,7 +58,7 @@ const FacultyNavbar = ({ children }) => {
     };
 
     fetchData();
-  }, [authReady, user, facultyInfo, setFacultyInfo]);
+  }, [authReady, user?.token, user?.role, facultyInfo?._id, setFacultyInfo]);
 
   const getProfileImage = () => {
     if (facultyInfo?.image && !imgError) return facultyInfo.image;

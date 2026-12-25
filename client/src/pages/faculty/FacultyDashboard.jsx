@@ -121,7 +121,7 @@ const FacultyDashboard = () => {
       });
 
       if (response.data.success) {
-        toast.success(`Successfully emailed ${data.defaulters.length} students!`, {
+        toast.success(response.data.message || `Dispatched warnings to ${response.data.sentCount ?? data.defaulters.length} students!`, {
           id: notificationToast,
         });
       } else {
@@ -129,7 +129,7 @@ const FacultyDashboard = () => {
       }
     } catch (error) {
       console.error(error);
-      toast.error("Failed to send bulk emails.", { id: notificationToast });
+      toast.error(error.response?.data?.message || error.message || "Failed to send bulk emails.", { id: notificationToast });
     } finally {
       setIsNotifying(false);
     }
@@ -138,7 +138,7 @@ const FacultyDashboard = () => {
   const sendWhatsAppWarning = (student) => {
     if (!student.phno) return toast.error("No phone number found");
     const message = `Hello ${student.name},\n\nYour attendance in *${selectedSubject}* is critically low at *${student.percentage}%* (${student.classesAttended}/${student.totalClasses} classes). Please meet me immediately.`;
-    window.open(`https://wa.me/${student.phno}?text=${encodeURIComponent(message)}`, "_blank");
+    window.open(`https://wa.me/${student.phno}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
   };
 
   const chartData = data

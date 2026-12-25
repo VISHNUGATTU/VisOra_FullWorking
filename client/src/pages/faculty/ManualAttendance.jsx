@@ -3,7 +3,6 @@ import {
   Calendar, Clock, MapPin, Users, CheckCircle, Coffee, ArrowLeft,
   ChevronRight, Save, Search, Phone, Bot, Cpu, Send, RefreshCw, ShieldCheck 
 } from 'lucide-react';
-import axios from 'axios';
 import { toast } from 'react-hot-toast';
 import { useAppContext } from '../../context/AppContext';
 
@@ -37,7 +36,7 @@ const StudentAvatar = ({ name, src }) => {
 };
 
 const ManualAttendance = () => {
-  const { user } = useAppContext();
+  const { axios } = useAppContext();
   
   // --- STATE ---
   const [loading, setLoading] = useState(true);
@@ -125,9 +124,20 @@ const ManualAttendance = () => {
         setNeuralConsolidation(null);
         setAiVerifiedIds(new Set());
         setStudentTelemetryMap({});
+        // Default all students to Present when no saved DB record and no AI buffer exist yet
+        const defaultAttendance = {};
+        targetStudents.forEach((s) => {
+          defaultAttendance[s._id] = 'Present';
+        });
+        setAttendance(defaultAttendance);
       }
     } catch (err) {
       console.warn("Neural consolidation query skipped:", err.message);
+      const defaultAttendance = {};
+      targetStudents.forEach((s) => {
+        defaultAttendance[s._id] = 'Present';
+      });
+      setAttendance((prev) => (Object.keys(prev).length > 0 ? prev : defaultAttendance));
     } finally {
       setSyncingAi(false);
     }

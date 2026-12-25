@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { 
   Bell, CheckCheck, Trash2, Plus, 
   Info, AlertTriangle, CheckCircle, X, Send, Search, Inbox, CheckSquare,
@@ -10,6 +11,7 @@ import { toast } from 'react-hot-toast';
 const FacultyNotifications = () => {
   // 1. Context & User mapping (Using facultyInfo)
   const { axios, user: authUser, facultyInfo } = useAppContext(); 
+  const location = useLocation();
   const user = {
     _id: facultyInfo?._id,
     name: facultyInfo?.name,
@@ -19,6 +21,7 @@ const FacultyNotifications = () => {
   // --- MAIN STATES ---
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [activeTab, setActiveTab] = useState('inbox'); 
   const [inboxFilter, setInboxFilter] = useState('all'); // 'all' or 'disputes'
   const [resolvingId, setResolvingId] = useState(null);
@@ -66,13 +69,26 @@ const FacultyNotifications = () => {
     if (user._id) fetchNotifications();
   }, [activeTab, user._id]);
 
-  // --- LIVE SEARCH LOGIC (Students Only) ---
+  // Support deep-link from Faculty Settings ("Message Administrator")
+  useEffect(() => {
+    if (location.state?.openCompose) {
+      const target = location.state.targetRole || 'Admin';
+      setFormData((prev) => ({
+        ...prev,
+        targetRole: target,
+        isBroadcast: target === 'Admin' ? true : prev.isBroadcast,
+        selectedUsers: []
+      }));
+      setShowCreateModal(true);
+    }
+  }, [location.state]);
+
+  // --- LIVE SEARCH LOGIC (Students Only via Faculty-Authorized Endpoint) ---
   useEffect(() => {
     const delayDebounce = setTimeout(async () => {
-      // Faculty only needs to search students, and only if specific users are allowed
       if (searchQuery.length > 1 && !formData.isBroadcast && formData.targetRole === 'Student') {
         try {
-          const res = await axios.get(`/api/student/search?q=${searchQuery}`);
+          const res = await axios.get(`/api/student/faculty-search?q=${encodeURIComponent(searchQuery)}`);
           if (res.data.success) {
             setSearchResults(res.data.students);
           }
@@ -101,10 +117,12 @@ const FacultyNotifications = () => {
   // --- SUBMIT NOTIFICATION ---
   const handleCreateSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!formData.isBroadcast && formData.selectedUsers.length === 0) {
       return toast.error("Please select at least one recipient");
     }
 
+    setSubmitting(true);
     const loadingToast = toast.loading("Sending message...");
     try {
       const payload = {
@@ -127,6 +145,8 @@ const FacultyNotifications = () => {
       }
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to send", { id: loadingToast });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -615,8 +635,8 @@ const FacultyNotifications = () => {
                   <button type="button" onClick={() => setShowCreateModal(false)} className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
                     Cancel
                   </button>
-                  <button type="submit" className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-                    <Send size={16}/> Send Message
+                  <button type="submit" disabled={submitting} className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-60">
+                    <Send size={16}/> {submitting ? "Sending..." : "Send Message"}
                   </button>
                 </div>
               </form>

@@ -37,7 +37,7 @@ const DeleteFaculty = () => {
       try {
         // ✅ FIX 1: Route is /api/faculty/search (not admin)
         const { data } = await axios.get(
-          `/api/faculty/search?q=${query}`,
+          `/api/faculty/search?q=${encodeURIComponent(query)}`,
           { signal: controller.signal }
         );
         setResults(data.faculty || []);

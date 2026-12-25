@@ -56,7 +56,7 @@ const StudentNavbar = ({ children }) => {
     };
 
     fetchData();
-  }, [authReady, user, studentInfo, setStudentInfo]);
+  }, [authReady, user?.token, user?.role, studentInfo?._id, setStudentInfo]);
 
   const getProfileImage = () => {
     if (studentInfo?.image && !imgError) return studentInfo.image;

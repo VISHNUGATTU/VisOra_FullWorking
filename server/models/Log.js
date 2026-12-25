@@ -42,4 +42,8 @@ const logSchema = new mongoose.Schema({
 
 }, { timestamps: true });
 
+logSchema.index({ 'actor.userId': 1, 'actor.role': 1, createdAt: -1 });
+logSchema.index({ 'actor.role': 1, createdAt: -1 });
+logSchema.index({ createdAt: -1 });
+
 export default mongoose.model('Log', logSchema);

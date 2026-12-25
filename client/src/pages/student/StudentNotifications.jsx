@@ -18,6 +18,7 @@ const StudentNotifications = () => {
   // --- MAIN STATES ---
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [activeTab, setActiveTab] = useState('inbox'); 
   
   // --- MODAL & SEARCH STATES ---
@@ -69,7 +70,7 @@ const StudentNotifications = () => {
       // Students can ONLY search for faculty
       if (searchQuery.length > 1) {
         try {
-          const res = await axios.get(`/api/faculty/search?q=${searchQuery}`);
+          const res = await axios.get(`/api/faculty/search?q=${encodeURIComponent(searchQuery)}`);
           if (res.data.success) {
             setSearchResults(res.data.faculty);
           }
@@ -98,10 +99,12 @@ const StudentNotifications = () => {
   // --- SUBMIT NOTIFICATION ---
   const handleCreateSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (formData.selectedUsers.length === 0) {
       return toast.error("Please select at least one faculty member.");
     }
 
+    setSubmitting(true);
     const loadingToast = toast.loading("Sending message...");
     try {
       const payload = {
@@ -124,6 +127,8 @@ const StudentNotifications = () => {
       }
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to send", { id: loadingToast });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -431,8 +436,8 @@ const StudentNotifications = () => {
                   <button type="button" onClick={() => setShowCreateModal(false)} className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
                     Cancel
                   </button>
-                  <button type="submit" className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-                    <Send size={16}/> Send Message
+                  <button type="submit" disabled={submitting} className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-60">
+                    <Send size={16}/> {submitting ? "Sending..." : "Send Message"}
                   </button>
                 </div>
               </form>

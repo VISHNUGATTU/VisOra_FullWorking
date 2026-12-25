@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAppContext } from '../../context/AppContext';
+import toast from 'react-hot-toast';
 import { 
   Trash2, RefreshCw, AlertTriangle, CheckCircle, 
   XCircle, X, Cpu, Download, Search, Filter 
@@ -70,9 +71,10 @@ const AdminLogs = () => {
         setLogs(logs.filter((log) => log._id !== selectedLogId));
         setShowDeleteModal(false);
         setSelectedLogId(null);
+        toast.success("Log deleted");
       }
     } catch (err) {
-      alert("Error deleting log");
+      toast.error(err.response?.data?.message || "Error deleting log");
     }
   };
 
@@ -83,15 +85,16 @@ const AdminLogs = () => {
       if (res.data.success) {
         setLogs([]);
         setShowClearAllModal(false);
+        toast.success("Admin logs cleared");
       }
     } catch (err) {
-      alert("Error clearing logs");
+      toast.error(err.response?.data?.message || "Error clearing logs");
     }
   };
 
   // 4. Export Logs to CSV
   const handleExportLogsCSV = () => {
-    if (logs.length === 0) return alert("No logs available to export.");
+    if (logs.length === 0) return toast.error("No logs available to export.");
 
     const headers = [
       "Timestamp",
@@ -225,9 +228,11 @@ const AdminLogs = () => {
             <option value="RESOLVE_DISPUTE">RESOLVE_DISPUTE</option>
             <option value="REJECT_DISPUTE">REJECT_DISPUTE</option>
             <option value="MARK_ATTENDANCE">MARK_ATTENDANCE</option>
-            <option value="ADD_SCHEDULE">ADD_SCHEDULE</option>
+            <option value="AI_AUTO_ATTENDANCE">AI_AUTO_ATTENDANCE</option>
+            <option value="EOD_AUTO_FINALIZATION">EOD_AUTO_FINALIZATION</option>
+            <option value="UPDATE_SCHEDULE">UPDATE_SCHEDULE</option>
             <option value="CREATE_USER">CREATE_USER</option>
-            <option value="NEURAL_ATTENDANCE_COMMITTED">NEURAL_ATTENDANCE_COMMITTED</option>
+            <option value="DEFAULTER_NOTIFICATION">DEFAULTER_NOTIFICATION</option>
           </select>
         </div>
 
