@@ -34,7 +34,9 @@ import {
 import { LoginCard } from "../components/Login";
 import PortalShowcaseTabs from "../components/marketing/PortalShowcaseTabs";
 import PilotRequestDialog from "../components/marketing/PilotRequestDialog";
+import HeroVisionStage from "../components/marketing/HeroVisionStage";
 import HeroTelemetryShowcase from "../components/marketing/HeroTelemetryShowcase";
+import RolloutStepsSection from "../components/marketing/RolloutStepsSection";
 import { VisOraWordmark } from "../components/common/VisOraBrand";
 
 const IMPACT_METRICS = [
@@ -68,38 +70,11 @@ const IMPACT_METRICS = [
   },
 ];
 
-const HOW_IT_WORKS = [
-  {
-    step: "01",
-    icon: Camera,
-    accent: "from-[#312E81] to-[#2563EB]",
-    title: "Connect Existing Cameras & Timetables",
-    description:
-      "Plug VisOra into your standard 1080p/4K classroom cameras and institutional schedules—zero proprietary kiosks, fingerprint pads, or turnstiles required.",
-  },
-  {
-    step: "02",
-    icon: Cpu,
-    accent: "from-[#2563EB] to-[#06B6D4]",
-    title: "Autonomous AI Verifies in the Background",
-    description:
-      "At an unpredictable offset into each lecture, VisOra runs 512D ArcFace matching, rPPG pulse liveness, and 15-minute dwell tracking to eliminate proxy fraud.",
-  },
-  {
-    step: "03",
-    icon: CheckCircle2,
-    accent: "from-[#0891B2] to-[#10B981]",
-    title: "Instant Portal Sync & Executive Reports",
-    description:
-      "Faculty see pre-ticked rosters with one-click override, unfinalized classes auto-commit at 23:59, and SHA-256 verified cards dispatch live to Telegram.",
-  },
-];
-
 const REVEAL = {
-  initial: { opacity: 0, y: 20 },
+  initial: { opacity: 0, y: 14 },
   whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, amount: 0.2 },
-  transition: { duration: 0.48, ease: [0.16, 1, 0.3, 1] },
+  viewport: { once: true, amount: "some" },
+  transition: { duration: 0.38, ease: [0.16, 1, 0.3, 1] },
 };
 
 const CURRENCIES = {
@@ -429,109 +404,142 @@ const MarketingHome = () => {
       </header>
 
       <main id="main-content" tabIndex={-1} className="outline-none">
-        {/* KINETIC IRIS AURA HERO */}
+        {/* ABOVE-THE-FOLD SPLIT EXECUTIVE HERO */}
         <section
-          className="relative overflow-hidden border-b border-slate-200/80 pb-20 pt-16 sm:pt-20 lg:pb-24 lg:pt-24"
+          className="relative overflow-hidden border-b border-slate-200/80 py-12 sm:py-16 lg:py-20"
           style={{
             background:
-              "radial-gradient(ellipse at 18% 0%, rgba(49, 46, 129, 0.09), transparent 48%), radial-gradient(ellipse at 82% 6%, rgba(6, 182, 212, 0.13), transparent 45%), #FFFFFF",
+              "radial-gradient(ellipse at 14% 0%, rgba(49, 46, 129, 0.08), transparent 46%), radial-gradient(ellipse at 86% 10%, rgba(6, 182, 212, 0.14), transparent 48%), #FFFFFF",
           }}
         >
-          {/* Subtle Architectural Optical Coordinate Grid */}
+          {/* Precision Optical Grid Backdrop */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 opacity-[0.38]"
             style={{
               backgroundImage:
                 "linear-gradient(rgba(37, 99, 235, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(37, 99, 235, 0.06) 1px, transparent 1px)",
-              backgroundSize: "56px 56px",
-              maskImage: "radial-gradient(ellipse at 50% 25%, black 18%, transparent 72%)",
+              backgroundSize: "52px 52px",
+              maskImage: "radial-gradient(ellipse at 50% 45%, black 22%, transparent 78%)",
             }}
           />
 
           <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            {/* Centered Launch Copy */}
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-              className="mx-auto max-w-4xl text-center"
-            >
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-white/90 px-4 py-1.5 text-xs font-semibold text-[#2563EB] shadow-visora-sm backdrop-blur-sm">
-                <Sparkles size={14} className="text-[#06B6D4]" />
-                <span>Now Available for Universities, Colleges &amp; Enterprise Campuses</span>
+            <div className="grid items-center gap-10 lg:grid-cols-[1.04fr_0.96fr] lg:gap-12">
+              {/* LEFT: Executive Business Pitch + CTAs */}
+              <div className="animate-fade-in-up text-left">
+                <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-[#2563EB] shadow-visora-sm">
+                  <Sparkles size={13} className="text-[#06B6D4]" />
+                  <span>Enterprise Autonomous Vision · Universities &amp; Campuses</span>
+                </div>
+
+                <h1 className="mt-5 font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-[#060C1D] sm:text-5xl xl:text-[54px]">
+                  Autonomous Biometric Attendance.{" "}
+                  <span className="visora-gradient-text">Built for Institutional Scale.</span>
+                </h1>
+
+                <p className="mt-5 max-w-xl text-base leading-7 text-slate-600">
+                  Turn existing classroom IP/CCTV cameras into a zero-touch, spoof-proof attendance
+                  operating system—combining 512D ArcFace recognition, capillary pulse liveness,
+                  and automated roster sync with zero biometric kiosk hardware.
+                </p>
+
+                {/* High-Impact Business Value Badges */}
+                <div className="mt-6 grid max-w-lg grid-cols-3 gap-2.5">
+                  {[
+                    { val: "₹0", label: "Kiosk Hardware" },
+                    { val: "90%", label: "Time Reclaimed" },
+                    { val: "<1.5ms", label: "FAISS Match" },
+                  ].map((stat) => (
+                    <div
+                      key={stat.label}
+                      className="rounded-2xl border border-slate-200/80 bg-[#F4F7FC]/90 px-3.5 py-2.5"
+                    >
+                      <p className="visora-gradient-text font-display text-xl font-extrabold leading-tight">
+                        {stat.val}
+                      </p>
+                      <p className="mt-0.5 text-[11px] font-semibold text-slate-600">
+                        {stat.label}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-7 flex flex-wrap items-center gap-3">
+                  <Link to="/portal" className="visora-btn-primary group px-6 py-3.5">
+                    Launch Institutional Portal
+                    <ArrowRight
+                      size={16}
+                      className="transition-transform group-hover:translate-x-0.5"
+                    />
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={() => openPilotWithPreset()}
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3.5 text-sm font-semibold text-[#060C1D] shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:bg-[#F4F7FC] hover:shadow-visora-sm"
+                  >
+                    Book a Live Demo
+                  </button>
+
+                  <a
+                    href="#live-console"
+                    className="inline-flex items-center gap-1 px-2 py-2 text-sm font-semibold text-[#2563EB] hover:underline"
+                  >
+                    Interactive Demo ↓
+                  </a>
+                </div>
+
+                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-500">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 size={14} className="text-[#10B981]" />
+                    RTSP / ONVIF 1080p &amp; 4K Ready
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <ShieldCheck size={14} className="text-[#2563EB]" />
+                    Patent App. 202641036876
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Lock size={14} className="text-[#0891B2]" />
+                    Cloud SaaS or On-Prem Docker
+                  </span>
+                </div>
               </div>
 
-              <h1 className="mt-5 font-display text-4xl font-extrabold leading-[1.1] tracking-tight text-[#060C1D] sm:text-5xl lg:text-[56px]">
-                Autonomous Biometric Attendance.
-                <br className="hidden sm:inline" />{" "}
-                <span className="visora-gradient-text">Built for Institutional Scale.</span>
-              </h1>
-
-              <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">
-                VisOra transforms standard classroom cameras into an invisible, spoof-proof
-                attendance operating system—combining 512D ArcFace recognition, capillary pulse
-                liveness, and automatic roster sync across every campus role.
-              </p>
-
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
-                <Link
-                  to="/portal"
-                  className="visora-btn-primary group px-6 py-3.5"
-                >
-                  Launch Institutional Portal
-                  <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
-                </Link>
-
-                <button
-                  type="button"
-                  onClick={() => openPilotWithPreset()}
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold text-[#060C1D] shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:bg-[#F4F7FC] hover:shadow-visora-sm"
-                >
-                  Book a Live Demo
-                </button>
-
-                <a
-                  href="#portal-gateway"
-                  className="inline-flex items-center gap-1 px-3 py-2 text-sm font-semibold text-[#2563EB] transition hover:underline"
-                >
-                  Sign in on this page ↓
-                </a>
+              {/* RIGHT: Live Animated Autonomous Vision HUD (Immediately Visible Above the Fold!) */}
+              <div className="animate-fade-in-up">
+                <HeroVisionStage />
               </div>
+            </div>
+          </div>
+        </section>
 
-              <div className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-slate-500">
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 size={14} className="text-[#10B981]" />
-                  Works with existing IP/CCTV cameras
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck size={14} className="text-[#2563EB]" />
-                  Patented 5-Phase Architecture
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Lock size={14} className="text-[#0891B2]" />
-                  Cloud SaaS or On-Premise Docker
-                </span>
-              </div>
-            </motion.div>
-
-            {/* Interactive Live Classroom Biometric Simulation Window */}
-            <HeroTelemetryShowcase />
+        {/* ENTERPRISE COMPATIBILITY & INFRASTRUCTURE TRUST BAR */}
+        <section className="border-b border-slate-200/80 bg-[#060C1D] py-4 text-slate-300">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-300">
+              Enterprise Infrastructure Ready
+            </span>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-[11px] font-semibold text-slate-300">
+              <span>HIKVISION · DAHUA · AXIS RTSP</span>
+              <span className="hidden text-white/20 sm:inline">•</span>
+              <span>ONNX RUNTIME + FAISS</span>
+              <span className="hidden text-white/20 sm:inline">•</span>
+              <span>DUAL-SCALE PAD + rPPG</span>
+              <span className="hidden text-white/20 sm:inline">•</span>
+              <span>AIR-GAPPED VPC / DOCKER</span>
+            </div>
           </div>
         </section>
 
         {/* BUSINESS OUTCOMES STRIP */}
         <section className="border-b border-slate-200/80 bg-[#F4F7FC] py-12">
           <div className="mx-auto grid max-w-7xl gap-5 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
-            {IMPACT_METRICS.map((item, idx) => {
+            {IMPACT_METRICS.map((item) => {
               const Icon = item.icon;
               return (
-                <motion.div
+                <div
                   key={item.label}
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.25 }}
-                  transition={{ duration: 0.42, delay: idx * 0.06, ease: [0.16, 1, 0.3, 1] }}
                   className="visora-card group relative overflow-hidden p-5 hover:-translate-y-1 hover:border-blue-200 hover:shadow-visora-md"
                 >
                   <div className="mb-3 flex items-center justify-between">
@@ -546,9 +554,35 @@ const MarketingHome = () => {
                   </div>
                   <p className="text-sm font-bold text-[#060C1D]">{item.label}</p>
                   <p className="mt-1 text-xs leading-5 text-slate-500">{item.detail}</p>
-                </motion.div>
+                </div>
               );
             })}
+          </div>
+        </section>
+
+        {/* INTERACTIVE EXECUTIVE PRODUCT CONSOLE */}
+        <section id="live-console" className="border-b border-slate-200/80 bg-white py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <motion.div
+              {...REVEAL}
+              className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end"
+            >
+              <div className="max-w-2xl">
+                <span className="inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-blue-50/80 px-3.5 py-1 text-xs font-semibold text-[#2563EB]">
+                  <Cpu size={13} />
+                  Interactive Product Walkthrough
+                </span>
+                <h2 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-[#060C1D] sm:text-4xl">
+                  See how VisOra handles real classroom edge cases.
+                </h2>
+              </div>
+              <p className="max-w-md text-sm leading-6 text-slate-600">
+                Switch between stochastic initial sweeps, latecomer dwell verification, and live
+                spoof rejection in the console below.
+              </p>
+            </motion.div>
+
+            <HeroTelemetryShowcase />
           </div>
         </section>
 
@@ -782,59 +816,8 @@ const MarketingHome = () => {
           </div>
         </section>
 
-        {/* HOW IT WORKS (CONNECTED 3-STEP LAUNCH FLOW) */}
-        <section id="how-it-works" className="border-y border-slate-200/80 bg-white py-20">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <motion.div {...REVEAL} className="max-w-2xl">
-              <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-[#F4F7FC] px-3.5 py-1 text-xs font-semibold text-slate-700">
-                <Clock size={14} className="text-[#2563EB]" />
-                Rapid Campus Rollout
-              </span>
-              <h2 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-[#060C1D] sm:text-4xl">
-                Go live across your campus in 3 simple steps.
-              </h2>
-            </motion.div>
-
-            <div className="relative mt-12">
-              {/* Desktop Horizontal Connector Beam */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute left-12 right-12 top-11 hidden h-0.5 bg-gradient-to-r from-[#312E81]/30 via-[#2563EB]/40 to-[#10B981]/40 md:block"
-              />
-
-              <div className="grid gap-6 md:grid-cols-3">
-                {HOW_IT_WORKS.map((item, idx) => {
-                  const StepIcon = item.icon;
-                  return (
-                    <motion.div
-                      key={item.step}
-                      initial={{ opacity: 0, y: 18 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 0.25 }}
-                      transition={{ duration: 0.45, delay: idx * 0.1, ease: [0.16, 1, 0.3, 1] }}
-                      className="visora-card group relative bg-[#F4F7FC]/60 p-6 hover:-translate-y-1 hover:border-blue-200 hover:bg-white hover:shadow-visora-md"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div
-                          className={`flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-md transition-transform duration-300 group-hover:scale-105 ${item.accent}`}
-                        >
-                          <StepIcon size={20} />
-                        </div>
-                        <span className="font-mono text-xs font-bold uppercase tracking-widest text-slate-400">
-                          STEP {item.step}
-                        </span>
-                      </div>
-                      <h3 className="mt-5 font-display text-lg font-bold text-[#060C1D]">
-                        {item.title}
-                      </h3>
-                      <p className="mt-2 text-sm leading-6 text-slate-600">{item.description}</p>
-                    </motion.div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* HOW IT WORKS (CONNECTED 3-STEP ENTERPRISE ROLLOUT) */}
+        <RolloutStepsSection />
 
         {/* ROLE SOLUTIONS SHOWCASE */}
         <section id="solutions" className="bg-white py-20">
@@ -1023,8 +1006,8 @@ const MarketingHome = () => {
                     key={plan.id}
                     initial={{ opacity: 0, y: 18 }}
                     whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.2 }}
-                    transition={{ duration: 0.44, delay: idx * 0.08, ease: [0.16, 1, 0.3, 1] }}
+                    viewport={{ once: true, amount: "some" }}
+                    transition={{ duration: 0.36, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
                     className={`relative flex flex-col justify-between overflow-hidden rounded-3xl border bg-white p-7 transition-all duration-200 hover:-translate-y-1 ${
                       plan.highlighted
                         ? "border-[#2563EB] shadow-xl shadow-blue-900/[0.10] ring-1 ring-[#2563EB]/20"
