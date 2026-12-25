@@ -356,7 +356,7 @@ const fetchReports = async () => {
                 )}
               </div>
 
-              <button type="submit" className="w-full py-2.5 rounded-lg text-white font-semibold bg-blue-600 hover:bg-blue-700 transition flex justify-center items-center gap-2">
+              <button type="submit" className="w-full py-2.5 rounded-lg text-white font-semibold bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#0891B2] hover:brightness-110 transition flex justify-center items-center gap-2">
                 <Send size={18} /> Send Report
               </button>
             </form>

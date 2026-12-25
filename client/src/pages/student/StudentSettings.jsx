@@ -94,7 +94,7 @@ const StudentSettings = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50/50 text-indigo-600 space-y-4">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-transparent text-indigo-600 space-y-4">
         <Loader2 className="w-8 h-8 animate-spin" />
         <p className="font-medium text-gray-500">Loading your preferences...</p>
       </div>
@@ -107,7 +107,7 @@ const StudentSettings = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50/50 p-4 md:p-8 font-sans animate-in fade-in duration-500">
+    <div className="min-h-screen bg-transparent p-4 md:p-8 font-sans animate-in fade-in duration-500">
       <div className="max-w-6xl mx-auto space-y-8">
         
         {/* HEADER */}
@@ -151,7 +151,7 @@ const StudentSettings = () => {
                   </div>
 
                   {/* Read Only Academic Info */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-gray-50/50 p-5 rounded-2xl border border-gray-100">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-transparent p-5 rounded-2xl border border-gray-100">
                     <InputField label="Full Name" value={settings.profile.name} disabled />
                     <InputField label="Roll Number" value={settings.profile.rollno} disabled />
                     <InputField label="Branch" value={settings.profile.branch} disabled />
@@ -256,7 +256,7 @@ const InputField = ({ label, type = "text", value, onChange, disabled = false, i
         value={value || ''}
         onChange={onChange}
         disabled={disabled}
-        className={`w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-4 py-2.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all font-medium
+        className={`w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-4 py-2.5 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30/50 focus:border-[#2563EB] transition-all font-medium
           ${disabled ? 'opacity-60 cursor-not-allowed' : 'hover:border-gray-300'}
           ${icon && iconPosition === "left" ? 'pl-10' : ''}
           ${icon && iconPosition === "right" ? 'pr-10' : ''}
@@ -276,7 +276,7 @@ const SaveButton = ({ saving, onClick, label = "Save Changes" }) => (
     <button 
       onClick={onClick}
       disabled={saving}
-      className="flex items-center gap-2 px-6 py-2.5 bg-gray-900 text-white rounded-xl font-semibold hover:bg-gray-800 transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
+      className="flex items-center gap-2 px-6 py-2.5 bg-[#060C1D] text-white rounded-xl font-semibold hover:bg-gray-800 transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
     >
       {saving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
       {saving ? 'Saving...' : label}

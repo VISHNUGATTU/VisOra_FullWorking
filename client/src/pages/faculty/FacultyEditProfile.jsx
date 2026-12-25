@@ -281,7 +281,7 @@ const Input = ({ label, icon, value, onChange, name, type = "text" }) => (
         name={name}
         value={value}
         onChange={onChange}
-        className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition text-slate-800 font-medium"
+        className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 transition text-slate-800 font-medium"
       />
     </div>
   </div>

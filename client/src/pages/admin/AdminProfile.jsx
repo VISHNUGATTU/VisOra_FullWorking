@@ -56,7 +56,7 @@ const AdminProfile = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50/50">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-transparent">
         <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-blue-600 border-r-transparent align-[-0.125em]"></div>
         <p className="mt-4 text-sm font-medium text-gray-500">Loading profile data...</p>
       </div>
@@ -64,13 +64,13 @@ const AdminProfile = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50/50 p-6 md:p-10 font-sans text-gray-900">
+    <div className="min-h-screen bg-transparent p-6 md:p-10 font-sans text-gray-900">
       <div className="max-w-4xl mx-auto space-y-6">
 
         {/* HEADER CARD */}
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
           {/* Cover Banner */}
-          <div className="h-32 sm:h-40 bg-gradient-to-r from-blue-600 to-indigo-700 w-full relative">
+          <div className="h-32 sm:h-40 bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#06B6D4] w-full relative">
             <div className="absolute inset-0 bg-white/10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px] opacity-20"></div>
           </div>
 

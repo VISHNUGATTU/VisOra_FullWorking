@@ -22,9 +22,10 @@ const PORTAL_TABS = [
     roleParam: "faculty",
     badge: "Claims 1e, 10f · Auto-Ticking & Override",
     icon: BriefcaseBusiness,
-    accentClass: "text-emerald-700",
-    pillClass: "border-emerald-200 bg-emerald-50 text-emerald-800",
-    ctaClass: "bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm",
+    accentClass: "text-[#0891B2]",
+    pillClass: "border-cyan-200 bg-cyan-50 text-[#0F4C81]",
+    ctaClass:
+      "bg-gradient-to-r from-[#0F4C81] via-[#0891B2] to-[#10B981] text-white shadow-md shadow-cyan-900/20 hover:brightness-110",
     title: "Zero roll-call friction with instant biometric verification.",
     description:
       "Faculty open the attendance workspace to find verified students pre-ticked automatically from the deferred in-memory session buffer—with live rPPG liveness telemetry and full manual override before finalization.",
@@ -58,9 +59,10 @@ const PORTAL_TABS = [
     roleParam: "admin",
     badge: "Dual-Key Security · Institution-Wide Control",
     icon: ShieldCheck,
-    accentClass: "text-indigo-700",
-    pillClass: "border-indigo-200 bg-indigo-50 text-indigo-800",
-    ctaClass: "bg-indigo-700 hover:bg-indigo-800 text-white shadow-sm",
+    accentClass: "text-[#4F46E5]",
+    pillClass: "border-indigo-200 bg-indigo-50 text-[#312E81]",
+    ctaClass:
+      "bg-gradient-to-r from-[#312E81] via-[#4F46E5] to-[#2563EB] text-white shadow-md shadow-indigo-900/20 hover:brightness-110",
     title: "Centralized governance across departments, cohorts, and audit logs.",
     description:
       "Institutional administrators manage student & faculty directories, inspect system-wide attendance analytics, dispatch faculty alerts, and execute dual-key protected academic batch promotions.",
@@ -94,9 +96,10 @@ const PORTAL_TABS = [
     roleParam: "student",
     badge: "Real-Time Transparency · Verified Logs",
     icon: GraduationCap,
-    accentClass: "text-[#0F4C81]",
-    pillClass: "border-blue-200 bg-blue-50 text-blue-800",
-    ctaClass: "bg-[#0F4C81] hover:bg-[#0c3d68] text-white shadow-sm",
+    accentClass: "text-[#2563EB]",
+    pillClass: "border-blue-200 bg-blue-50 text-[#1D4ED8]",
+    ctaClass:
+      "bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#0891B2] text-white shadow-md shadow-blue-900/20 hover:brightness-110",
     title: "Transparent presence records and live schedule visibility.",
     description:
       "Students view subject-wise attendance telemetry, inspect verified class schedules, audit absence histories, and receive notifications backed by tamper-evident institutional records.",
@@ -145,12 +148,12 @@ const PortalShowcaseTabs = () => {
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-lg shadow-slate-900/[0.04] sm:p-8">
+    <div className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-visora-md sm:p-8">
       {/* Accessible Tablist */}
       <div
         role="tablist"
         aria-label="VisOra Role Portals"
-        className="no-scrollbar flex gap-2 overflow-x-auto border-b border-slate-200 pb-1"
+        className="no-scrollbar flex gap-2 overflow-x-auto border-b border-slate-200/80 pb-1"
       >
         {PORTAL_TABS.map((tab, idx) => {
           const Icon = tab.icon;
@@ -168,8 +171,8 @@ const PortalShowcaseTabs = () => {
               tabIndex={isSelected ? 0 : -1}
               onClick={() => setActiveId(tab.id)}
               onKeyDown={(e) => handleKeyDown(e, idx)}
-              className={`visora-tab relative flex shrink-0 items-center gap-2.5 px-4 py-3 text-sm font-semibold transition-colors ${
-                isSelected ? "text-slate-900" : "text-slate-500 hover:text-slate-800"
+              className={`visora-tab relative flex shrink-0 items-center gap-2.5 px-4 py-3 text-sm font-bold transition-colors ${
+                isSelected ? "text-[#060C1D]" : "text-slate-500 hover:text-slate-800"
               }`}
             >
               <Icon size={17} className={isSelected ? tab.accentClass : "text-slate-400"} />
@@ -199,7 +202,7 @@ const PortalShowcaseTabs = () => {
                     {tab.badge}
                   </span>
 
-                  <h3 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                  <h3 className="mt-4 font-display text-2xl font-bold tracking-tight text-[#060C1D] sm:text-3xl">
                     {tab.title}
                   </h3>
 
@@ -211,13 +214,13 @@ const PortalShowcaseTabs = () => {
                       return (
                         <li
                           key={item.title}
-                          className="flex items-start gap-3.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
+                          className="flex items-start gap-3.5 rounded-2xl border border-slate-200/80 bg-[#F4F7FC] p-3.5 transition hover:border-blue-200"
                         >
-                          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-[#0F4C81] shadow-sm">
+                          <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-white text-[#2563EB] shadow-sm">
                             <HIcon size={16} />
                           </div>
                           <div>
-                            <p className="text-sm font-semibold text-slate-900">{item.title}</p>
+                            <p className="text-sm font-bold text-[#060C1D]">{item.title}</p>
                             <p className="mt-0.5 text-xs leading-5 text-slate-600">{item.detail}</p>
                           </div>
                         </li>
@@ -236,16 +239,19 @@ const PortalShowcaseTabs = () => {
                   </div>
                 </div>
 
-                {/* Light Executive Workspace Snapshot */}
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
-                  <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
-                    <div className="flex items-center gap-2">
-                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-                      <span className="font-mono text-xs font-semibold text-slate-700">
+                {/* Midnight Sapphire Live HUD Snapshot */}
+                <div className="visora-dark-hero rounded-2xl border border-white/10 p-5 text-white shadow-xl shadow-[#060C1D]/25">
+                  <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3.5">
+                    <div className="flex items-center gap-2.5">
+                      <span className="relative flex h-2.5 w-2.5">
+                        <span className="visora-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
+                        <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
+                      </span>
+                      <span className="font-mono text-xs font-semibold text-slate-200">
                         {tab.previewHeader}
                       </span>
                     </div>
-                    <span className="rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-blue-800">
+                    <span className="rounded-md border border-cyan-400/30 bg-cyan-400/10 px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-300">
                       LIVE TELEMETRY
                     </span>
                   </div>
@@ -254,23 +260,23 @@ const PortalShowcaseTabs = () => {
                     {tab.previewRows.map((row) => (
                       <div
                         key={row.roll}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-3 shadow-sm"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 backdrop-blur-sm transition hover:border-cyan-400/30 hover:bg-white/[0.07]"
                       >
                         <div>
-                          <p className="font-mono text-[11px] font-medium text-slate-500">{row.roll}</p>
-                          <p className="text-sm font-semibold text-slate-900">{row.name}</p>
+                          <p className="font-mono text-[11px] font-medium text-cyan-300/80">{row.roll}</p>
+                          <p className="text-sm font-semibold text-white">{row.name}</p>
                         </div>
                         <div className="text-right">
                           <span
                             className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
                               row.present
-                                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                                : "border-rose-200 bg-rose-50 text-rose-700"
+                                ? "border-emerald-400/30 bg-emerald-500/15 text-emerald-300"
+                                : "border-rose-400/30 bg-rose-500/15 text-rose-300"
                             }`}
                           >
                             {row.status}
                           </span>
-                          <p className="mt-1 font-mono text-[10px] text-slate-500">
+                          <p className="mt-1 font-mono text-[10px] text-slate-400">
                             {row.liveness} · {row.dwell}
                           </p>
                         </div>

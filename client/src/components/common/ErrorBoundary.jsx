@@ -1,5 +1,6 @@
-import React from 'react';
-import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
+import React from "react";
+import { AlertTriangle, RefreshCw, Home } from "lucide-react";
+import { VisOraWordmark } from "./VisOraBrand";
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -21,44 +22,49 @@ class ErrorBoundary extends React.Component {
   };
 
   handleGoHome = () => {
-    window.location.href = '/';
+    window.location.href = "/";
   };
 
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 font-sans">
-          <div className="bg-white rounded-3xl shadow-xl max-w-lg w-full p-8 border border-slate-200/80 text-center animate-in fade-in duration-200">
-            <div className="w-16 h-16 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-5 border border-rose-100">
-              <AlertTriangle size={32} />
+        <div className="visora-dark-hero flex min-h-screen items-center justify-center p-6 font-sans text-white">
+          <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-[#0B152E]/90 p-8 text-center shadow-2xl shadow-black/50 backdrop-blur-2xl">
+            <div className="mb-6 flex justify-center">
+              <VisOraWordmark dark size="sm" subtitle="System Safeguard" />
             </div>
-            
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight mb-2">
-              Application Encountered an Issue
+
+            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-500/25 bg-rose-500/15 text-rose-400">
+              <AlertTriangle size={28} />
+            </div>
+
+            <h1 className="mb-2 font-display text-2xl font-bold tracking-tight text-white">
+              Workspace Encountered an Issue
             </h1>
-            
-            <p className="text-slate-500 text-sm leading-relaxed mb-6">
-              VisOra intercepted an unexpected UI exception. Your session and recorded attendance data remain secure.
+
+            <p className="mb-6 text-sm leading-relaxed text-slate-400">
+              VisOra intercepted an unexpected UI exception. Your encrypted session and recorded
+              attendance data remain intact.
             </p>
 
             {this.state.error && (
-              <div className="text-left bg-slate-50 p-3.5 rounded-xl border border-slate-200 mb-6 font-mono text-xs text-rose-700 overflow-x-auto max-h-36">
+              <div className="mb-6 max-h-36 overflow-x-auto rounded-xl border border-rose-500/20 bg-[#060C1D] p-3.5 text-left font-mono text-xs text-rose-300">
                 {this.state.error.toString()}
               </div>
             )}
 
-            <div className="flex flex-col sm:flex-row gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row">
               <button
                 onClick={this.handleReload}
-                className="flex-1 py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition flex items-center justify-center gap-2 shadow-md shadow-blue-200"
+                className="visora-btn-primary flex-1 py-3"
               >
-                <RefreshCw size={16} /> Reload Page
+                <RefreshCw size={16} /> Reload Workspace
               </button>
               <button
                 onClick={this.handleGoHome}
-                className="flex-1 py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm rounded-xl transition flex items-center justify-center gap-2"
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm font-semibold text-slate-200 transition hover:bg-white/10"
               >
-                <Home size={16} /> Return to Home
+                <Home size={16} /> Return Home
               </button>
             </div>
           </div>

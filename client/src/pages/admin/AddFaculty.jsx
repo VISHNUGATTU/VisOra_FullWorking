@@ -197,7 +197,7 @@ const AddFaculty = () => {
                 name="department"
                 value={formData.department}
                 onChange={handleChange}
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium text-slate-700 appearance-none"
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 font-medium text-slate-700 appearance-none"
               >
                 <option value="">Select Department</option>
                 <option value="CSE, CSBS & IT">CSE, CSBS & IT</option>
@@ -225,7 +225,7 @@ const AddFaculty = () => {
                 name="designation"
                 value={formData.designation}
                 onChange={handleChange}
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium text-slate-700 appearance-none"
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 font-medium text-slate-700 appearance-none"
               >
                 <option value="">Select Designation</option>
                 <option value="HOD">HOD</option>
@@ -317,7 +317,7 @@ const AddFaculty = () => {
                     placeholder="https://example.com/photo.jpg"
                     value={imageUrl}
                     onChange={(e) => setImageUrl(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                    className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 text-sm"
                   />
                 ) : (
                   <label className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-slate-300 rounded-xl cursor-pointer bg-slate-50 hover:bg-slate-100 transition">
@@ -370,7 +370,7 @@ const Input = ({ label, className = "", ...props }) => (
     </label>
     <input
       {...props}
-      className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium text-slate-800 placeholder-slate-400 transition-all"
+      className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 font-medium text-slate-800 placeholder-slate-400 transition-all"
     />
   </div>
 );

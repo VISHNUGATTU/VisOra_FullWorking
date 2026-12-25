@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Building2, CheckCircle2, Copy, Mail, ShieldCheck, Users, X } from "lucide-react";
 import toast from "react-hot-toast";
+import { VisOraLogo } from "../common/VisOraBrand";
 
 const DEPLOYMENT_MODELS = [
   { id: "campus-cloud", label: "Campus Cloud SaaS" },
@@ -44,7 +45,6 @@ const PilotRequestDialog = ({ open, onClose, presetSeats, presetPlan }) => {
     }
   }, [open]);
 
-  // Progressive fallback for browsers without native <dialog closedby="any">
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -143,34 +143,45 @@ const PilotRequestDialog = ({ open, onClose, presetSeats, presetPlan }) => {
     dialogRef.current?.close();
   };
 
+  const fieldClass =
+    "w-full rounded-xl border border-slate-200/90 bg-[#F4F7FC] py-2.5 px-3.5 text-sm text-[#060C1D] outline-none transition placeholder:text-slate-400 focus:border-[#2563EB] focus:bg-white focus:ring-4 focus:ring-[#2563EB]/12";
+
   return (
     <dialog
       ref={dialogRef}
       closedby="any"
       aria-labelledby="pilot-dialog-title"
-      className="visora-dialog m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl shadow-slate-900/20 backdrop:bg-slate-900/40 backdrop:backdrop-blur-sm"
+      className="visora-dialog m-auto w-[calc(100%-2rem)] max-w-lg overflow-hidden rounded-3xl border border-slate-200 bg-white p-0 text-[#060C1D] shadow-2xl shadow-[#060C1D]/30 backdrop:bg-[#060C1D]/55 backdrop:backdrop-blur-sm"
     >
+      {/* Kinetic Iris top accent strip */}
+      <div className="h-1.5 w-full bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#06B6D4]" />
+
       <div className="relative p-6 sm:p-8">
         <div className="mb-6 flex items-start justify-between gap-4">
-          <div>
-            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-800">
-              <ShieldCheck size={13} />
-              VisOra Enterprise Onboarding
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-[#F4F7FC] p-1.5 shadow-sm">
+              <VisOraLogo className="h-full w-full" />
             </div>
-            <h1 id="pilot-dialog-title" className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-              {submitted ? "Pilot Brief Ready" : "Request an Institutional Pilot"}
-            </h1>
-            <p className="mt-1 text-xs leading-5 text-slate-600">
-              {submitted
-                ? "Copy or share this configuration brief with your VisOra deployment team."
-                : "Configure your campus rollout parameters for Cloud SaaS, Hybrid Edge, or On-Premise Docker."}
-            </p>
+            <div>
+              <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#2563EB]">
+                <ShieldCheck size={12} />
+                VisOra Enterprise Onboarding
+              </div>
+              <h1 id="pilot-dialog-title" className="font-display text-xl font-bold tracking-tight text-[#060C1D] sm:text-2xl">
+                {submitted ? "Pilot Brief Ready" : "Request an Institutional Pilot"}
+              </h1>
+              <p className="mt-1 text-xs leading-5 text-slate-500">
+                {submitted
+                  ? "Copy or share this configuration brief with your VisOra deployment team."
+                  : "Configure your campus rollout parameters for Cloud SaaS, Hybrid Edge, or On-Premise Docker."}
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={closeDialog}
             aria-label="Close pilot request dialog"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-[#F4F7FC] text-slate-500 transition hover:bg-slate-100 hover:text-[#060C1D]"
           >
             <X size={17} />
           </button>
@@ -178,17 +189,17 @@ const PilotRequestDialog = ({ open, onClose, presetSeats, presetPlan }) => {
 
         {submitted ? (
           <div className="space-y-5">
-            <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+            <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
               <CheckCircle2 className="mt-0.5 shrink-0 text-emerald-600" size={20} />
               <div className="text-xs leading-5 text-emerald-950">
-                <p className="font-semibold">Configuration summary generated</p>
+                <p className="font-bold">Configuration summary generated</p>
                 <p className="mt-0.5 text-emerald-800">
                   Copy this specification brief to initiate campus provisioning and RTSP/FAISS sizing.
                 </p>
               </div>
             </div>
 
-            <pre className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-4 font-mono text-xs leading-6 text-slate-700">
+            <pre className="overflow-x-auto rounded-2xl border border-slate-200 bg-[#060C1D] p-4 font-mono text-xs leading-6 text-cyan-200">
               {buildBriefText()}
             </pre>
 
@@ -197,7 +208,7 @@ const PilotRequestDialog = ({ open, onClose, presetSeats, presetPlan }) => {
                 href={gmailUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#0F4C81] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0c3d68]"
+                className="visora-btn-primary flex-1 py-3"
               >
                 <Mail size={16} />
                 Email Founder (Gmail)
@@ -219,18 +230,18 @@ const PilotRequestDialog = ({ open, onClose, presetSeats, presetPlan }) => {
               <button
                 type="button"
                 onClick={() => setSubmitted(false)}
-                className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+                className="rounded-xl border border-slate-200 bg-[#F4F7FC] px-3.5 py-3 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
               >
                 Edit
               </button>
             </div>
             <p className="text-center text-[11px] text-slate-500">
               Direct contact: Vishnu Phani Gattu ·{" "}
-              <a href="mailto:gattuvishnuphani@gmail.com" className="font-semibold text-[#0F4C81] hover:underline">
+              <a href="mailto:gattuvishnuphani@gmail.com" className="font-semibold text-[#2563EB] hover:underline">
                 gattuvishnuphani@gmail.com
               </a>{" "}
               ·{" "}
-              <a href="tel:+918341426446" className="font-semibold text-[#0F4C81] hover:underline">
+              <a href="tel:+918341426446" className="font-semibold text-[#2563EB] hover:underline">
                 +91 8341426446
               </a>
             </p>
@@ -256,7 +267,7 @@ const PilotRequestDialog = ({ open, onClose, presetSeats, presetPlan }) => {
                   value={form.institution}
                   onChange={handleChange}
                   placeholder="e.g., VNRVJIET / Horizon University"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-600/15"
+                  className={`${fieldClass} pl-10`}
                 />
               </div>
             </div>
@@ -274,7 +285,7 @@ const PilotRequestDialog = ({ open, onClose, presetSeats, presetPlan }) => {
                   value={form.contactName}
                   onChange={handleChange}
                   placeholder="Dr. A. Sharma"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-600/15"
+                  className={fieldClass}
                 />
               </div>
 
@@ -296,7 +307,7 @@ const PilotRequestDialog = ({ open, onClose, presetSeats, presetPlan }) => {
                     value={form.email}
                     onChange={handleChange}
                     placeholder="dean@campus.edu"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-600/15"
+                    className={`${fieldClass} pl-10`}
                   />
                 </div>
               </div>
@@ -320,7 +331,7 @@ const PilotRequestDialog = ({ open, onClose, presetSeats, presetPlan }) => {
                     step="50"
                     value={form.seats}
                     onChange={handleChange}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 outline-none transition focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-600/15"
+                    className={`${fieldClass} pl-10`}
                   />
                 </div>
               </div>
@@ -334,7 +345,7 @@ const PilotRequestDialog = ({ open, onClose, presetSeats, presetPlan }) => {
                   name="deployment"
                   value={form.deployment}
                   onChange={handleChange}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-600/15"
+                  className={fieldClass}
                 >
                   {DEPLOYMENT_MODELS.map((model) => (
                     <option key={model.id} value={model.id}>
@@ -356,7 +367,7 @@ const PilotRequestDialog = ({ open, onClose, presetSeats, presetPlan }) => {
                 value={form.notes}
                 onChange={handleChange}
                 placeholder="Number of lecture halls, RTSP camera feeds, Telegram reporting channel needs..."
-                className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-600/15"
+                className={`${fieldClass} resize-none`}
               />
             </div>
 
@@ -364,14 +375,11 @@ const PilotRequestDialog = ({ open, onClose, presetSeats, presetPlan }) => {
               <button
                 type="button"
                 onClick={closeDialog}
-                className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
               >
                 Cancel
               </button>
-              <button
-                type="submit"
-                className="rounded-xl bg-[#0F4C81] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0c3d68]"
-              >
+              <button type="submit" className="visora-btn-primary px-5 py-2.5">
                 Generate Pilot Brief
               </button>
             </div>

@@ -139,7 +139,7 @@ const PromoteStudents = () => {
 
       {/* ================= MODAL: DUAL AUTH CONFIRMATION ================= */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060C1D]/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
           <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
             
             {/* Modal Header */}
@@ -254,7 +254,7 @@ const PromotionCard = ({ year, from, to, color, icon, isFinal, onPromote }) => {
         className={`mt-8 w-full py-3.5 rounded-xl font-bold text-white transition-all active:scale-95 flex items-center justify-center gap-2
           ${isFinal 
             ? 'bg-orange-500 hover:bg-orange-600 shadow-lg shadow-orange-100' 
-            : `bg-slate-900 ${styles.btn} shadow-lg shadow-slate-200`
+            : `bg-[#060C1D] ${styles.btn} shadow-lg shadow-slate-200`
           }`}
       >
         {icon} {isFinal ? "Graduate Batch" : "Promote"}

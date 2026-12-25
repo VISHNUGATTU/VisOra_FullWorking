@@ -268,7 +268,7 @@ const StudentReports = () => {
       {/* UPLOAD MODAL */}
       {showUploadModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" onClick={() => setShowUploadModal(false)}></div>
+          <div className="absolute inset-0 bg-[#060C1D]/60 backdrop-blur-sm" onClick={() => setShowUploadModal(false)}></div>
           <div className="relative bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 animate-in zoom-in-95 border border-gray-100">
             <div className="flex justify-between items-center mb-6">
               <h3 className="text-xl font-black text-gray-900 uppercase tracking-tighter">Submit Document</h3>
@@ -378,7 +378,7 @@ const StudentReports = () => {
       {/* DELETE CONFIRMATION */}
       {showDeleteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" onClick={() => setShowDeleteModal(false)}></div>
+          <div className="absolute inset-0 bg-[#060C1D]/60 backdrop-blur-sm" onClick={() => setShowDeleteModal(false)}></div>
           <div className="relative bg-white rounded-2xl shadow-xl max-w-sm w-full p-8 border-t-8 border-red-600">
             <h3 className="text-xl font-black text-gray-900 mb-2 uppercase tracking-tighter">Confirm Deletion</h3>
             <p className="text-gray-500 text-sm mb-8 font-medium">This will remove the document from the shared repository.</p>

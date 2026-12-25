@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import { useAppContext } from "./context/AppContext";
 import axios from "axios";
+import { KineticIrisCenterpiece } from "./components/common/VisOraBrand";
 
 // Auth, Marketing & Navbars
 import MarketingHome from "./pages/MarketingHome";
@@ -63,9 +64,16 @@ const ProtectedRoute = ({ children, role }) => {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-900">
-        <div className="w-12 h-12 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mb-4"></div>
-        <p className="text-indigo-400 font-mono tracking-tighter animate-pulse">VERIFYING SECURE SESSION...</p>
+      <div className="visora-dark-hero min-h-screen flex flex-col items-center justify-center gap-5 px-4 text-white">
+        <KineticIrisCenterpiece accent="cobalt" size="sm" />
+        <div className="text-center">
+          <p className="font-mono text-xs font-bold uppercase tracking-[0.26em] text-cyan-300">
+            Verifying VisOra Session
+          </p>
+          <p className="mt-1 text-xs text-slate-400">
+            Authenticating encrypted institutional workspace...
+          </p>
+        </div>
       </div>
     );
   }
@@ -86,7 +94,28 @@ function App() {
 
   return (
     <>
-      <Toaster position="top-center" />
+      <Toaster
+        position="top-center"
+        toastOptions={{
+          duration: 3600,
+          style: {
+            background: "#0B152E",
+            color: "#F8FAFC",
+            border: "1px solid rgba(34, 211, 238, 0.22)",
+            borderRadius: "14px",
+            fontSize: "13px",
+            fontWeight: 600,
+            padding: "10px 16px",
+            boxShadow: "0 16px 36px -8px rgba(6, 12, 29, 0.45)",
+          },
+          success: {
+            iconTheme: { primary: "#10B981", secondary: "#060C1D" },
+          },
+          error: {
+            iconTheme: { primary: "#F43F5E", secondary: "#FFFFFF" },
+          },
+        }}
+      />
       <Routes>
         <Route path="/" element={<MarketingHome />} />
         <Route path="/portal" element={<Login />} />

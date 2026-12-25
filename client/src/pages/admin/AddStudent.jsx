@@ -181,7 +181,7 @@ const AddStudent = () => {
                 name="branch"
                 value={formData.branch}
                 onChange={handleChange}
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium text-slate-800 appearance-none"
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 font-medium text-slate-800 appearance-none"
               >
                 <option value="">Select Branch</option>
                 <option value="CSE">CSE - Computer Science</option>
@@ -210,7 +210,7 @@ const AddStudent = () => {
                 name="year"
                 value={formData.year}
                 onChange={handleChange}
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium text-slate-800"
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 font-medium text-slate-800"
               >
                 <option values="">Select Year</option>
                 <option value="1">1st Year</option>
@@ -229,7 +229,7 @@ const AddStudent = () => {
                   name="section"
                   value={formData.section}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium text-slate-800 appearance-none"
+                  className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 font-medium text-slate-800 appearance-none"
                 >
                   {["A","B","C","D"].map(sec => (
                      <option key={sec} value={sec}>Sec {sec}</option>
@@ -308,7 +308,7 @@ const AddStudent = () => {
                 onChange={(e) => setImageUrl(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl
                 border border-slate-200 bg-slate-50
-                focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 transition-all"
               />
             )}
 
@@ -356,7 +356,7 @@ const Input = ({ label, className = "", ...props }) => (
       {...props}
       className="w-full px-4 py-3 rounded-xl
       border border-slate-200 bg-slate-50
-      focus:outline-none focus:ring-2 focus:ring-indigo-500
+      focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30
       font-medium text-slate-800 placeholder:text-slate-400 transition-all"
     />
   </div>

@@ -181,7 +181,7 @@ const UpdateStudent = () => {
                   </p>
                 </div>
                 <button
-                  className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold"
+                  className="px-4 py-2 rounded-lg bg-[#060C1D] text-white text-xs font-bold"
                 >
                   Edit
                 </button>

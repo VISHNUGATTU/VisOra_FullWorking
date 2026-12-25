@@ -147,7 +147,7 @@ const AdminSettings = () => {
 
       {/* ================= DUAL PASSWORD MODAL ================= */}
       {showPromoteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060C1D]/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
           <div className="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
             
             {/* Modal Header */}
@@ -175,7 +175,7 @@ const AdminSettings = () => {
                   type="password" 
                   value={authData.pass1}
                   onChange={(e) => setAuthData({...authData, pass1: e.target.value})}
-                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-slate-800 text-center tracking-widest font-bold placeholder:font-normal placeholder:tracking-normal placeholder:text-sm"
+                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB] outline-none text-slate-800 text-center tracking-widest font-bold placeholder:font-normal placeholder:tracking-normal placeholder:text-sm"
                   placeholder="Enter Primary Password"
                   autoFocus
                   required
@@ -191,7 +191,7 @@ const AdminSettings = () => {
                   type="password" 
                   value={authData.pass2}
                   onChange={(e) => setAuthData({...authData, pass2: e.target.value})}
-                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-slate-800 text-center tracking-widest font-bold placeholder:font-normal placeholder:tracking-normal placeholder:text-sm"
+                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB] outline-none text-slate-800 text-center tracking-widest font-bold placeholder:font-normal placeholder:tracking-normal placeholder:text-sm"
                   placeholder="Enter Secondary Password"
                   required
                 />
@@ -201,7 +201,7 @@ const AdminSettings = () => {
                 <button 
                   type="submit" 
                   disabled={verifying}
-                  className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-200 transition-all active:scale-95 disabled:opacity-70 flex justify-center items-center gap-2"
+                  className="w-full py-3 bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#0891B2] hover:brightness-110 text-white font-bold rounded-xl shadow-lg shadow-indigo-200 transition-all active:scale-95 disabled:opacity-70 flex justify-center items-center gap-2"
                 >
                   {verifying ? <span className="animate-pulse">Validating Credentials...</span> : <><FiCheckCircle /> Authenticate</>}
                 </button>

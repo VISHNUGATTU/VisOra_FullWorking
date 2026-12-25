@@ -95,7 +95,7 @@ const AttendanceHistory = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50/50 text-indigo-600 space-y-4">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-transparent text-indigo-600 space-y-4">
         <Loader2 className="w-8 h-8 animate-spin" />
         <p className="font-medium text-gray-500">Loading your comprehensive attendance ledger...</p>
       </div>
@@ -103,7 +103,7 @@ const AttendanceHistory = () => {
   }
 
   return (
-    <div className="max-w-5xl mx-auto p-4 md:p-8 space-y-8 min-h-screen bg-gray-50/50 font-sans animate-in fade-in duration-500 pb-16">
+    <div className="max-w-5xl mx-auto p-4 md:p-8 space-y-8 min-h-screen bg-transparent font-sans animate-in fade-in duration-500 pb-16">
       
       {/* 1. HEADER */}
       <header className="flex flex-wrap items-center justify-between gap-4">
@@ -130,7 +130,7 @@ const AttendanceHistory = () => {
 
       {/* 2. SUMMARY METRICS HERO */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
           <p className="text-xs uppercase font-semibold text-gray-500 tracking-wider">Total Classes</p>
           <p className="text-2xl md:text-3xl font-bold text-gray-900 mt-1">{summary.totalSessions}</p>
           <p className="text-xs text-gray-400 mt-1">Held to date</p>
@@ -164,7 +164,7 @@ const AttendanceHistory = () => {
       </div>
 
       {/* 3. TABS & SEARCH CONTROLS */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-white p-2.5 rounded-2xl border border-gray-200/80 shadow-sm">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-white p-2.5 rounded-2xl border border-slate-200/80 shadow-sm">
         <div className="flex items-center gap-1.5 bg-gray-100/80 p-1 rounded-xl">
           <button
             onClick={() => setActiveTab('all')}
@@ -206,7 +206,7 @@ const AttendanceHistory = () => {
             placeholder="Search subject or faculty..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+            className="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30/20 focus:border-[#2563EB] transition-all"
           />
           {searchQuery && (
             <button
@@ -349,7 +349,7 @@ const AttendanceHistory = () => {
               </button>
             </div>
 
-            <div className="bg-gray-50 p-3.5 rounded-xl border border-gray-200/80 text-xs space-y-1.5">
+            <div className="bg-gray-50 p-3.5 rounded-xl border border-slate-200/80 text-xs space-y-1.5">
               <div className="flex justify-between">
                 <span className="text-gray-500">Subject:</span>
                 <span className="font-semibold text-gray-800">{disputeRecord.subject}</span>
@@ -375,7 +375,7 @@ const AttendanceHistory = () => {
                   value={disputeReason}
                   onChange={(e) => setDisputeReason(e.target.value)}
                   placeholder="Explain why you were present (e.g. Arrived on time, was presenting at podium, biometric scan sync delay)..."
-                  className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all resize-none"
+                  className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30/20 focus:border-[#2563EB] transition-all resize-none"
                 />
               </div>
 
@@ -390,7 +390,7 @@ const AttendanceHistory = () => {
                 <button
                   type="submit"
                   disabled={submittingDispute}
-                  className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm transition-all disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#0891B2] hover:brightness-110 text-white rounded-xl shadow-sm transition-all disabled:opacity-50"
                 >
                   {submittingDispute ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
                   Submit Dispute

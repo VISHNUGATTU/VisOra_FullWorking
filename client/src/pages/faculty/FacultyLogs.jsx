@@ -195,7 +195,7 @@ const FacultyLogs = () => {
       {/* --- CONFIRMATION MODAL (SINGLE DELETE) --- */}
       {showDeleteModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" onClick={() => setShowDeleteModal(false)}></div>
+          <div className="absolute inset-0 bg-[#060C1D]/60 backdrop-blur-sm" onClick={() => setShowDeleteModal(false)}></div>
           <div className="relative bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 animate-in zoom-in-95 duration-200 border border-gray-100">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-bold text-gray-900">Remove Entry?</h3>
@@ -227,7 +227,7 @@ const FacultyLogs = () => {
       {/* --- CONFIRMATION MODAL (CLEAR ALL) --- */}
       {showClearAllModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" onClick={() => setShowClearAllModal(false)}></div>
+          <div className="absolute inset-0 bg-[#060C1D]/60 backdrop-blur-sm" onClick={() => setShowClearAllModal(false)}></div>
           <div className="relative bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 animate-in zoom-in-95 duration-200 border-t-8 border-red-600">
             <div className="flex flex-col items-center text-center">
               <div className="p-4 bg-red-100 rounded-full text-red-600 mb-4">

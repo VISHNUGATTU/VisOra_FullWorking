@@ -775,25 +775,31 @@ const NeuralAttendanceScanner = () => {
   const verifiedPercentage = totalEnrolled > 0 ? Math.round((verifiedArray.length / totalEnrolled) * 100) : 0;
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
+    <div className="mx-auto max-w-7xl space-y-6 pb-8">
       {/* ================= HEADER ================= */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-6 rounded-2xl border border-indigo-500/20 shadow-xl text-white">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider bg-indigo-500/30 text-indigo-300 rounded-full border border-indigo-500/40">
-              Patent App No: 202641036876
-            </span>
-            <span className="flex items-center gap-1.5 text-xs font-medium text-emerald-400 bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-500/30">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-              Neural Engine Active
-            </span>
+      <div className="visora-dark-hero flex flex-col justify-between gap-4 rounded-3xl border border-white/10 p-6 text-white shadow-xl shadow-[#060C1D]/25 md:flex-row md:items-center sm:p-7">
+        <div className="flex items-start gap-4">
+          <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-cyan-400/25 bg-white/[0.06] p-2 sm:flex">
+            <img src="/visora-logo.svg" alt="VisOra" className="h-full w-full object-contain" />
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight flex items-center gap-2">
-            VisOra <span className="text-indigo-400 font-light">| Neural Identity Auditor</span>
-          </h1>
-          <p className="text-slate-400 text-sm mt-1">
-            RetinaFace + ArcFace (512D) • Adaptive Tiling • rPPG Capillary Liveness • FAISS Search
-          </p>
+          <div>
+            <div className="mb-1.5 flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+                Patent App No: 202641036876
+              </span>
+              <span className="flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-emerald-300">
+                <span className="h-1.5 w-1.5 animate-ping rounded-full bg-emerald-400"></span>
+                Neural Engine v3.5
+              </span>
+            </div>
+            <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
+              Vis<span className="visora-gradient-text-dark">Ora</span>
+              <span className="font-normal text-slate-300">| Neural Identity Auditor</span>
+            </h1>
+            <p className="mt-1 text-xs text-slate-300 sm:text-sm">
+              SCRFD + ArcFace (512D) • Adaptive SAHI Tiling • Dual-Scale MiniFASNet + rPPG Liveness • FAISS Search
+            </p>
+          </div>
         </div>
 
         {/* Engine Connectivity Badge */}
@@ -801,13 +807,13 @@ const NeuralAttendanceScanner = () => {
           <button
             onClick={checkEngineStatus}
             disabled={checkingEngine}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-medium transition"
+            className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.08] px-4 py-2.5 text-xs font-semibold backdrop-blur-md transition hover:border-cyan-400/40 hover:bg-white/15"
           >
-            <RefreshCw size={14} className={checkingEngine ? "animate-spin" : ""} />
+            <RefreshCw size={14} className={checkingEngine ? "animate-spin text-cyan-300" : "text-cyan-300"} />
             {engineHealth.online ? (
-              <span className="text-emerald-400">FAISS Online ({engineHealth.vectorCount} Vectors)</span>
+              <span className="text-emerald-300">FAISS Online ({engineHealth.vectorCount} Vectors)</span>
             ) : (
-              <span className="text-rose-400">Engine Offline</span>
+              <span className="text-rose-300">Engine Offline</span>
             )}
           </button>
         </div>
@@ -826,7 +832,7 @@ const NeuralAttendanceScanner = () => {
             <select
               value={selectedClassId}
               onChange={(e) => setSelectedClassId(e.target.value)}
-              className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl font-medium text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl font-medium text-slate-800 outline-none focus:ring-2 focus:ring-[#2563EB]/30"
             >
               {classes.map((c) => (
                 <option key={c._id} value={c._id}>
@@ -892,7 +898,7 @@ const NeuralAttendanceScanner = () => {
       </div>
 
       {/* ================= PATENT PHASE 2 & 3: APSCHEDULER & PRESENCE DURATION TELEMETRY ================= */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-4 rounded-2xl border border-indigo-500/30 shadow-xl flex flex-wrap items-center justify-between gap-4 text-xs">
+      <div className="visora-dark-hero p-4 rounded-2xl border border-indigo-500/30 shadow-xl flex flex-wrap items-center justify-between gap-4 text-xs">
         <div className="flex items-center gap-3">
           <div className="h-9 w-9 rounded-xl bg-indigo-600/30 border border-indigo-400/40 flex items-center justify-center text-indigo-300 font-bold">
             <Sparkles size={18} />
@@ -935,7 +941,7 @@ const NeuralAttendanceScanner = () => {
           <button
             onClick={triggerReactivation}
             disabled={triggeringReactivation}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition active:scale-95 disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#0891B2] hover:brightness-110 text-white font-medium transition active:scale-95 disabled:opacity-50"
             title="Simulate a new entrant entering the classroom during the preset monitoring interval (Patent Claim 1d)"
           >
             <RefreshCw size={13} className={triggeringReactivation ? "animate-spin" : ""} />
@@ -949,7 +955,7 @@ const NeuralAttendanceScanner = () => {
         {/* VIDEO VIEWPORT (2 Cols) */}
         <div className="lg:col-span-2 bg-slate-950 rounded-2xl border border-slate-800 shadow-2xl overflow-hidden flex flex-col">
           {/* Top Bar inside Viewport */}
-          <div className="flex items-center justify-between px-4 py-3 bg-slate-900 border-b border-slate-800 text-xs text-slate-300">
+          <div className="flex items-center justify-between px-4 py-3 bg-[#060C1D] border-b border-slate-800 text-xs text-slate-300">
             <div className="flex items-center gap-2">
               <span className={`w-2 h-2 rounded-full ${isAuditing ? "bg-emerald-400 animate-pulse" : "bg-slate-500"}`}></span>
               <span className="font-mono font-medium">
@@ -971,7 +977,7 @@ const NeuralAttendanceScanner = () => {
           </div>
 
           {/* Video Stream + Canvas HUD Container */}
-          <div className="relative aspect-video w-full bg-slate-900 flex items-center justify-center overflow-hidden">
+          <div className="relative aspect-video w-full bg-[#060C1D] flex items-center justify-center overflow-hidden">
             <video
               ref={videoRef}
               playsInline
@@ -1001,7 +1007,7 @@ const NeuralAttendanceScanner = () => {
                 )}
                 <button
                   onClick={startCamera}
-                  className="mt-4 px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-xl shadow-lg shadow-indigo-600/30 transition flex items-center gap-2"
+                  className="mt-4 px-6 py-2.5 bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#0891B2] hover:brightness-110 text-white text-sm font-semibold rounded-xl shadow-lg shadow-indigo-600/30 transition flex items-center gap-2"
                 >
                   <Play size={16} /> Start Live Camera Audit
                 </button>
@@ -1010,7 +1016,7 @@ const NeuralAttendanceScanner = () => {
           </div>
 
           {/* Bottom Stream Controls */}
-          <div className="p-4 bg-slate-900 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div className="p-4 bg-[#060C1D] border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               {isCameraActive ? (
                 <button
@@ -1022,7 +1028,7 @@ const NeuralAttendanceScanner = () => {
               ) : (
                 <button
                   onClick={startCamera}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-xl transition flex items-center gap-2"
+                  className="px-4 py-2 bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#0891B2] hover:brightness-110 text-white text-xs font-semibold rounded-xl transition flex items-center gap-2"
                 >
                   <Camera size={14} /> Start Camera
                 </button>
@@ -1099,7 +1105,7 @@ const NeuralAttendanceScanner = () => {
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0 }}
-                      className="p-3 bg-slate-50 hover:bg-indigo-50/50 rounded-xl border border-gray-200/80 transition flex items-center justify-between"
+                      className="p-3 bg-slate-50 hover:bg-indigo-50/50 rounded-xl border border-slate-200/80 transition flex items-center justify-between"
                     >
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs">

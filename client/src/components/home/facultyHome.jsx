@@ -7,16 +7,17 @@ import {
   CheckCircle,
   AlertCircle,
   Coffee,
-  ArrowRight,
-  FlaskConical, // Icon for Lab
-  BookOpen,     // Icon for Lecture
+  FlaskConical,
+  BookOpen,
   Camera,
-  Cpu
+  Cpu,
+  RefreshCw,
+  ArrowUpRight,
+  Sparkles,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAppContext } from "../../context/AppContext";
 
-/* ================= HELPERS ================= */
 const getGreeting = () => {
   const hour = new Date().getHours();
   if (hour >= 5 && hour < 12) return "Good Morning";
@@ -24,23 +25,59 @@ const getGreeting = () => {
   return "Good Evening";
 };
 
-// Helper to convert "09:00 AM" to minutes for comparison
 const convertToMinutes = (timeStr) => {
   if (!timeStr) return 0;
-  // Handle "09:00 AM - 10:00 AM" format -> take first part
-  const startStr = timeStr.split(' - ')[0]; 
-  const [time, modifier] = startStr.split(' ');
-  let [hours, minutes] = time.split(':');
+  const startStr = timeStr.split(" - ")[0];
+  const [time, modifier] = startStr.split(" ");
+  let [hours, minutes] = time.split(":");
 
-  if (hours === '12') hours = '00';
-  if (modifier === 'PM') hours = parseInt(hours, 10) + 12;
+  if (hours === "12") hours = "00";
+  if (modifier === "PM") hours = parseInt(hours, 10) + 12;
 
   return parseInt(hours, 10) * 60 + parseInt(minutes, 10);
 };
 
+const CARD_ACCENTS = {
+  cobalt: {
+    border: "border-l-[#2563EB]",
+    icon: "bg-blue-50 text-[#2563EB]",
+  },
+  cyan: {
+    border: "border-l-[#06B6D4]",
+    icon: "bg-cyan-50 text-[#0891B2]",
+  },
+};
+
+const ACTION_STYLES = {
+  neural: {
+    card: "border-cyan-200/80 bg-gradient-to-br from-[#060C1D] via-[#0B152E] to-[#0F4C81] text-white shadow-lg shadow-[#060C1D]/20 hover:brightness-110",
+    iconWrap: "bg-white/10 text-cyan-300 border border-white/15",
+    title: "text-white",
+    desc: "text-cyan-200/80",
+  },
+  cobalt: {
+    card: "border-slate-200/90 bg-[#F4F7FC] hover:border-blue-300 hover:bg-blue-50/60",
+    iconWrap: "bg-white text-[#2563EB] border border-blue-100 shadow-sm",
+    title: "text-[#060C1D] group-hover:text-[#2563EB]",
+    desc: "text-slate-500",
+  },
+  emerald: {
+    card: "border-slate-200/90 bg-[#F4F7FC] hover:border-emerald-300 hover:bg-emerald-50/60",
+    iconWrap: "bg-white text-emerald-600 border border-emerald-100 shadow-sm",
+    title: "text-[#060C1D] group-hover:text-emerald-700",
+    desc: "text-slate-500",
+  },
+  indigo: {
+    card: "border-slate-200/90 bg-[#F4F7FC] hover:border-indigo-300 hover:bg-indigo-50/60",
+    iconWrap: "bg-white text-[#4F46E5] border border-indigo-100 shadow-sm",
+    title: "text-[#060C1D] group-hover:text-[#312E81]",
+    desc: "text-slate-500",
+  },
+};
+
 const FacultyHome = () => {
   const navigate = useNavigate();
-  const { axios, user, facultyInfo } = useAppContext();
+  const { axios, facultyInfo } = useAppContext();
 
   const [loading, setLoading] = useState(true);
   const [greeting, setGreeting] = useState(getGreeting);
@@ -51,55 +88,47 @@ const FacultyHome = () => {
     totalToday: 0,
     lecturesToday: 0,
     labsToday: 0,
-    studentsPresentToday: 0, // Placeholder until attendance API exists
+    studentsPresentToday: 0,
   });
 
   const [aiEngineStatus, setAiEngineStatus] = useState({
     online: false,
     checking: true,
-    vectorCount: 0
+    vectorCount: 0,
   });
 
-  /* ================= CLOCK & GREETING ================= */
   useEffect(() => {
     const timer = setInterval(() => {
       setGreeting(getGreeting());
       setCurrentTime(new Date());
-    }, 60000); // Update every minute
+    }, 60000);
     return () => clearInterval(timer);
   }, []);
 
-  /* ================= FETCH REAL DATA ================= */
   useEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        const { data } = await axios.get('/api/faculty/schedule');
+        const { data } = await axios.get("/api/faculty/schedule");
 
         if (data.success) {
-          const todayName = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+          const todayName = new Date().toLocaleDateString("en-US", { weekday: "long" });
           const todaysClasses = data.schedule[todayName] || [];
 
-          // 1. Calculate Stats
           let lectures = 0;
           let labs = 0;
-          todaysClasses.forEach(c => {
-            if (c.type === 'Lab') labs++;
-            else if (c.type !== 'Leisure') lectures++;
+          todaysClasses.forEach((c) => {
+            if (c.type === "Lab") labs++;
+            else if (c.type !== "Leisure") lectures++;
           });
 
-          // 2. Find Next Class
           const currentMinutes = new Date().getHours() * 60 + new Date().getMinutes();
-          
-          // Sort classes by time
-          const sortedClasses = todaysClasses.sort((a, b) => 
-            convertToMinutes(a.time) - convertToMinutes(b.time)
+          const sortedClasses = todaysClasses.sort(
+            (a, b) => convertToMinutes(a.time) - convertToMinutes(b.time)
           );
 
-          // Find first class where startTime > currentTime
-          const next = sortedClasses.find(c => {
-            // Filter out leisure for "Next Class" display usually
-            if(c.type === 'Leisure') return false; 
+          const next = sortedClasses.find((c) => {
+            if (c.type === "Leisure") return false;
             return convertToMinutes(c.time) > currentMinutes;
           });
 
@@ -108,21 +137,20 @@ const FacultyHome = () => {
             totalToday: lectures + labs,
             lecturesToday: lectures,
             labsToday: labs,
-            studentsPresentToday: 0 
+            studentsPresentToday: 0,
           });
         }
 
-        // Fetch AI Engine Status
         try {
-          const engineRes = await axios.get('/api/faculty/engine-status');
+          const engineRes = await axios.get("/api/faculty/engine-status");
           if (engineRes.data) {
             setAiEngineStatus({
               online: engineRes.data.online,
               checking: false,
-              vectorCount: engineRes.data.vector_store?.total_enrolled || 0
+              vectorCount: engineRes.data.vector_store?.total_enrolled || 0,
             });
           }
-        } catch (engineErr) {
+        } catch {
           setAiEngineStatus({ online: false, checking: false, vectorCount: 0 });
         }
       } catch (err) {
@@ -136,191 +164,213 @@ const FacultyHome = () => {
   }, [axios]);
 
   return (
-    <div className="p-6 space-y-6 min-h-screen bg-gray-50 text-gray-800 animate-fade-in-up">
-      
-      {/* ================= HEADER ================= */}
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            {greeting}, {facultyInfo?.name || "Professor"}
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Welcome back to VisOra System where presence meets intelligence.
-          </p>
-        </div>
+    <div className="mx-auto max-w-7xl space-y-6 animate-fade-in-up pb-8">
+      {/* MIDNIGHT SAPPHIRE FACULTY HERO */}
+      <section className="visora-dark-hero relative overflow-hidden rounded-3xl border border-white/10 p-6 text-white shadow-xl shadow-[#060C1D]/20 sm:p-8">
+        <div className="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
+          <div>
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+              <Sparkles size={12} />
+              VisOra Faculty HUD · Autonomous Vision Ready
+            </div>
+            <h1 className="font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+              {greeting}, {facultyInfo?.name || "Professor"}
+            </h1>
+            <p className="mt-1.5 text-sm text-slate-300">
+              Launch biometric neural attendance or review today&apos;s lecture &amp; lab sessions.
+            </p>
+          </div>
 
-        <div className="hidden sm:flex flex-col items-end">
-          <span className="text-3xl font-bold text-indigo-600 font-mono">
-            {currentTime.toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
-          </span>
-          <span className="text-xs text-gray-400 font-medium uppercase tracking-wider">
-            {currentTime.toLocaleDateString(undefined, {
-              weekday: "long",
-              month: "short",
-              day: "numeric",
-            })}
-          </span>
-        </div>
-      </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3 text-right backdrop-blur-md">
+              <span className="block font-mono text-2xl font-bold text-cyan-300">
+                {currentTime.toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </span>
+              <span className="block text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                {currentTime.toLocaleDateString(undefined, {
+                  weekday: "long",
+                  month: "short",
+                  day: "numeric",
+                })}
+              </span>
+            </div>
 
-      {/* ================= STATUS GRID ================= */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        
-        {/* NEXT CLASS CARD (Dynamic Color) */}
-        <div 
-          className={`md:col-span-2 rounded-xl p-6 text-white shadow-lg relative overflow-hidden transition-all
-            ${dashboardData.nextClass?.type === 'Lab' 
-              ? 'bg-gradient-to-r from-purple-700 to-pink-600' // Lab Theme
-              : 'bg-gradient-to-r from-indigo-600 to-blue-600' // Lecture Theme
-            }`}
+            <button
+              type="button"
+              onClick={() => navigate("/faculty/neural-attendance")}
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#0F4C81] via-[#0891B2] to-[#10B981] px-5 py-3 text-xs font-bold text-white shadow-lg shadow-cyan-950/40 transition hover:brightness-110 active:scale-95"
+            >
+              <Cpu size={16} />
+              Launch Neural HUD
+              <ArrowUpRight size={15} />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* STATUS & UP-NEXT GRID */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+        {/* UP NEXT CARD */}
+        <div
+          className={`relative overflow-hidden rounded-2xl p-6 text-white shadow-visora-md md:col-span-2 ${
+            dashboardData.nextClass?.type === "Lab"
+              ? "bg-gradient-to-br from-[#312E81] via-[#4F46E5] to-[#0891B2]"
+              : "bg-gradient-to-br from-[#0F4C81] via-[#2563EB] to-[#06B6D4]"
+          }`}
         >
           <div className="relative z-10">
-            <div className="flex items-center gap-2 text-white/80 text-sm font-bold uppercase tracking-wider mb-2">
-              <Clock size={16} /> Up Next
+            <div className="mb-2 flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-white/80">
+              <Clock size={14} /> Up Next
             </div>
 
             {loading ? (
-              <div className="space-y-2">
-                 <div className="h-8 w-3/4 bg-white/20 animate-pulse rounded" />
-                 <div className="h-6 w-1/2 bg-white/20 animate-pulse rounded" />
+              <div className="space-y-2.5">
+                <div className="h-8 w-3/4 animate-pulse rounded-lg bg-white/20" />
+                <div className="h-5 w-1/2 animate-pulse rounded-lg bg-white/20" />
               </div>
             ) : dashboardData.nextClass ? (
               <>
-                <div className="flex justify-between items-start">
-                  <h2 className="text-3xl font-bold mb-1 leading-tight">
+                <div className="flex items-start justify-between gap-2">
+                  <h2 className="font-display text-2xl font-extrabold leading-tight sm:text-3xl">
                     {dashboardData.nextClass.subject}
                   </h2>
-                  {dashboardData.nextClass.type === 'Lab' && (
-                    <span className="bg-white/20 backdrop-blur-md px-2 py-1 rounded text-xs font-bold border border-white/10">
+                  {dashboardData.nextClass.type === "Lab" && (
+                    <span className="shrink-0 rounded-lg border border-white/20 bg-white/15 px-2.5 py-1 font-mono text-[10px] font-bold uppercase backdrop-blur-md">
                       LAB SESSION
                     </span>
                   )}
                 </div>
-                
-                <p className="text-white/90 font-medium mb-4">
-                  {dashboardData.nextClass.year} Year • {dashboardData.nextClass.batch || dashboardData.nextClass.section || "Sec A"}
+
+                <p className="mt-1 text-sm font-medium text-white/90">
+                  {dashboardData.nextClass.year} Year •{" "}
+                  {dashboardData.nextClass.batch || dashboardData.nextClass.section || "Sec A"}
                 </p>
 
-                <div className="flex flex-wrap items-center gap-3 text-white/90">
-                  <span className="flex items-center gap-1 bg-black/20 backdrop-blur-sm px-3 py-1.5 rounded-lg text-sm border border-white/10">
-                    <Clock size={14} />
+                <div className="mt-4 flex flex-wrap items-center gap-2.5 text-white/95">
+                  <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/20 px-3 py-1.5 text-xs font-semibold backdrop-blur-sm">
+                    <Clock size={13} />
                     {dashboardData.nextClass.time}
                   </span>
-                  <span className="flex items-center gap-1 bg-black/20 backdrop-blur-sm px-3 py-1.5 rounded-lg text-sm border border-white/10">
-                    <MapPin size={14} />
+                  <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/20 px-3 py-1.5 text-xs font-semibold backdrop-blur-sm">
+                    <MapPin size={13} />
                     {dashboardData.nextClass.room}
                   </span>
                 </div>
               </>
             ) : (
-              <div className="flex flex-col justify-center h-full py-2">
-                <div className="flex items-center gap-3">
-                  <div className="p-3 bg-white/20 rounded-full">
-                    <Coffee size={24} />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-bold">No classes coming up</h2>
-                    <p className="text-sm text-white/80">You are all caught up for today!</p>
-                  </div>
+              <div className="flex items-center gap-3.5 py-2">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-sm">
+                  <Coffee size={22} />
+                </div>
+                <div>
+                  <h2 className="font-display text-xl font-bold">No classes coming up</h2>
+                  <p className="text-xs text-white/80">You are all caught up for today.</p>
                 </div>
               </div>
             )}
           </div>
 
-          {/* Background Decor */}
-          {dashboardData.nextClass?.type === 'Lab' ? (
-            <FlaskConical className="absolute -bottom-4 -right-4 text-white/10 w-32 h-32 rotate-12" />
+          {dashboardData.nextClass?.type === "Lab" ? (
+            <FlaskConical className="pointer-events-none absolute -bottom-4 -right-4 h-32 w-32 rotate-12 text-white/10" />
           ) : (
-            <BookOpen className="absolute -bottom-4 -right-4 text-white/10 w-32 h-32 rotate-12" />
+            <BookOpen className="pointer-events-none absolute -bottom-4 -right-4 h-32 w-32 rotate-12 text-white/10" />
           )}
         </div>
 
-        {/* TODAY'S LECTURES */}
         <StatusCard
           icon={<BookOpen size={20} />}
           label="Lectures Today"
           value={dashboardData.lecturesToday}
-          color="blue"
+          accent="cobalt"
           loading={loading}
-          total={dashboardData.totalToday}
         />
 
-        {/* TODAY'S LABS */}
         <StatusCard
           icon={<FlaskConical size={20} />}
           label="Labs Today"
           value={dashboardData.labsToday}
-          color="purple"
+          accent="cyan"
           loading={loading}
-          total={dashboardData.totalToday}
         />
       </div>
 
-      {/* ================= MAIN ================= */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        {/* QUICK ACTIONS */}
-        <div className="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-          <h3 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
-            <CheckCircle className="text-indigo-600" size={20} /> Quick Actions
+      {/* MAIN GRID: QUICK LAUNCHPAD + ENGINE CONNECTIVITY */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="visora-card p-6 lg:col-span-2">
+          <h3 className="mb-5 flex items-center gap-2 font-display text-lg font-bold text-[#060C1D]">
+            <CheckCircle className="text-[#0891B2]" size={20} />
+            Workspace Launchpad
           </h3>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <ActionButton
-              icon={<Camera className="text-purple-600" size={24} />}
-              title="AI Neural Scanner"
-              desc="Patent Biometric HUD"
+              icon={<Camera size={22} />}
+              title="Neural Scanner"
+              desc="Live Biometric HUD"
               onClick={() => navigate("/faculty/neural-attendance")}
-              bg="purple"
+              variant="neural"
             />
             <ActionButton
-              icon={<Calendar className="text-indigo-600" size={24} />}
-              title="Manage Schedule"
-              desc="Add or Edit Classes"
+              icon={<Calendar size={22} />}
+              title="Schedule"
+              desc="Manage Timetable"
               onClick={() => navigate("/faculty/schedule")}
-              bg="indigo"
+              variant="cobalt"
             />
             <ActionButton
-              icon={<Users className="text-green-600" size={24} />}
-              title="Mark Attendance"
-              desc="Record Student Data"
-              onClick={() => navigate("/faculty/manual-attendance")} 
-              bg="green"
+              icon={<Users size={22} />}
+              title="Manual Roster"
+              desc="Mark or Override"
+              onClick={() => navigate("/faculty/manual-attendance")}
+              variant="emerald"
             />
             <ActionButton
-              icon={<AlertCircle className="text-orange-600" size={24} />}
-              title="Profile Settings"
-              desc="Update Details"
+              icon={<AlertCircle size={22} />}
+              title="My Profile"
+              desc="Faculty Settings"
               onClick={() => navigate("/faculty/profile")}
-              bg="orange"
+              variant="indigo"
             />
           </div>
         </div>
 
-        {/* SYSTEM STATUS */}
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-          <h3 className="text-lg font-bold text-gray-800 mb-4">
-            System Connectivity
-          </h3>
-          <div className="space-y-4">
-            <SystemStatusRow label="Database Connection" status="online" />
-            <SystemStatusRow label="Cloudinary Storage" status="online" />
-            <SystemStatusRow
-              label="AI Neural Engine"
-              status={aiEngineStatus.checking ? "checking" : aiEngineStatus.online ? "online" : "offline"}
-              extra={aiEngineStatus.online ? `${aiEngineStatus.vectorCount} vectors enrolled` : "Service offline"}
-            />
+        <div className="visora-card flex flex-col justify-between p-6">
+          <div>
+            <h3 className="mb-4 font-display text-lg font-bold text-[#060C1D]">
+              System Connectivity
+            </h3>
+            <div className="divide-y divide-slate-100">
+              <SystemStatusRow label="Database Cluster" status="online" />
+              <SystemStatusRow label="Cloudinary Media" status="online" />
+              <SystemStatusRow
+                label="AI Neural Engine"
+                status={
+                  aiEngineStatus.checking
+                    ? "checking"
+                    : aiEngineStatus.online
+                    ? "online"
+                    : "offline"
+                }
+                extra={
+                  aiEngineStatus.online
+                    ? `${aiEngineStatus.vectorCount.toLocaleString()} vectors in FAISS`
+                    : "Service offline"
+                }
+              />
+            </div>
           </div>
-          
-          <div className="mt-6 pt-4 border-t border-gray-100">
-            <button 
+
+          <div className="mt-6 border-t border-slate-100 pt-4">
+            <button
+              type="button"
               onClick={() => window.location.reload()}
-              className="w-full py-2 text-sm font-medium text-gray-500 hover:bg-gray-50 rounded-lg transition"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-[#F4F7FC] py-2.5 text-xs font-bold text-slate-600 transition hover:border-blue-300 hover:bg-blue-50/70 hover:text-[#2563EB]"
             >
-              Refresh Dashboard
+              <RefreshCw size={14} />
+              Refresh Telemetry
             </button>
           </div>
         </div>
@@ -329,72 +379,69 @@ const FacultyHome = () => {
   );
 };
 
-/* ================= SUB COMPONENTS ================= */
-
-const StatusCard = ({ icon, label, value, color, loading }) => (
-  <div className={`bg-white p-6 rounded-xl border border-gray-100 shadow-sm transition hover:shadow-md border-l-4 border-l-${color}-500`}>
-    <div className="flex justify-between items-start">
-      <div>
-         <p className="text-gray-500 text-sm font-bold uppercase tracking-wider">{label}</p>
-         {loading ? (
-            <div className="h-8 w-12 bg-gray-100 rounded animate-pulse mt-2" />
+const StatusCard = ({ icon, label, value, accent, loading }) => {
+  const a = CARD_ACCENTS[accent] || CARD_ACCENTS.cobalt;
+  return (
+    <div className={`visora-card border-l-4 p-6 hover:shadow-visora-md ${a.border}`}>
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            {label}
+          </p>
+          {loading ? (
+            <div className="mt-2 h-9 w-14 animate-pulse rounded-lg bg-slate-100" />
           ) : (
-            <p className="text-3xl font-bold text-gray-900 mt-1">{value}</p>
+            <p className="mt-1.5 font-display text-4xl font-extrabold text-[#060C1D]">{value}</p>
           )}
+        </div>
+        <div className={`flex h-11 w-11 items-center justify-center rounded-2xl ${a.icon}`}>
+          {icon}
+        </div>
       </div>
-      <div className={`w-10 h-10 rounded-full bg-${color}-50 text-${color}-600 flex items-center justify-center`}>
+    </div>
+  );
+};
+
+const ActionButton = ({ icon, title, desc, onClick, variant }) => {
+  const s = ACTION_STYLES[variant] || ACTION_STYLES.cobalt;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`group relative flex flex-col items-start overflow-hidden rounded-2xl border p-4 text-left transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] ${s.card}`}
+    >
+      <div className={`mb-3 flex h-10 w-10 items-center justify-center rounded-xl ${s.iconWrap}`}>
         {icon}
       </div>
-    </div>
-  </div>
-);
-
-const ActionButton = ({ icon, title, desc, onClick, bg }) => (
-  <button
-    onClick={onClick}
-    className={`flex flex-col items-start p-4 rounded-xl border border-transparent transition-all group text-left relative overflow-hidden
-      bg-${bg}-50 hover:bg-${bg}-100 hover:shadow-sm hover:scale-[1.02] active:scale-95`}
-  >
-    <div className="mb-3 p-2 bg-white rounded-lg shadow-sm">
-      {icon}
-    </div>
-    <span className={`font-bold text-gray-800 group-hover:text-${bg}-700`}>
-      {title}
-    </span>
-    <span className="text-xs text-gray-500 mt-1 font-medium">{desc}</span>
-    
-    {/* Decorative Icon in background */}
-    <div className="absolute -bottom-4 -right-4 opacity-5 group-hover:opacity-10 transition-opacity transform rotate-12 scale-150 text-gray-900">
-      {icon}
-    </div>
-  </button>
-);
+      <span className={`text-sm font-bold transition-colors ${s.title}`}>{title}</span>
+      <span className={`mt-1 text-xs font-medium ${s.desc}`}>{desc}</span>
+    </button>
+  );
+};
 
 const SystemStatusRow = ({ label, status, extra }) => {
-  let dotColor = "bg-yellow-400";
-  let textColor = "text-yellow-600";
+  let dotColor = "bg-amber-400";
+  let textColor = "text-amber-600";
   if (status === "online") {
-    dotColor = "bg-green-500 animate-pulse";
-    textColor = "text-green-600";
+    dotColor = "bg-emerald-500 animate-pulse";
+    textColor = "text-emerald-600";
   } else if (status === "offline") {
     dotColor = "bg-rose-500";
     textColor = "text-rose-600";
   } else if (status === "checking") {
-    dotColor = "bg-indigo-400 animate-ping";
-    textColor = "text-indigo-600";
+    dotColor = "bg-cyan-400 animate-ping";
+    textColor = "text-[#0891B2]";
   }
 
   return (
-    <div className="flex items-center justify-between py-2 border-b last:border-0 border-gray-50">
+    <div className="flex items-center justify-between py-3">
       <div>
-        <span className="text-sm font-medium text-gray-600 block">{label}</span>
-        {extra && <span className="text-[11px] text-gray-400 block">{extra}</span>}
+        <span className="block text-sm font-semibold text-[#060C1D]">{label}</span>
+        {extra && <span className="block font-mono text-[11px] text-slate-400">{extra}</span>}
       </div>
       <div className="flex items-center gap-2">
-        <span className={`w-2 h-2 rounded-full ${dotColor}`} />
-        <span className={`text-xs font-bold capitalize ${textColor}`}>
-          {status}
-        </span>
+        <span className={`h-2 w-2 rounded-full ${dotColor}`} />
+        <span className={`font-mono text-xs font-bold uppercase ${textColor}`}>{status}</span>
       </div>
     </div>
   );

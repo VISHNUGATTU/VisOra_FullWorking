@@ -104,7 +104,7 @@ const ChangeFacultyPassword = () => {
               name="oldPassword"
               value={formData.oldPassword}
               onChange={handleChange}
-              className="w-full pl-4 pr-10 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+              className="w-full pl-4 pr-10 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB] transition-all"
               placeholder="Enter current password"
             />
             <button
@@ -127,7 +127,7 @@ const ChangeFacultyPassword = () => {
                 name="newPassword"
                 value={formData.newPassword}
                 onChange={handleChange}
-                className="w-full pl-4 pr-10 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+                className="w-full pl-4 pr-10 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB] transition-all"
                 placeholder="Min 6 characters"
               />
               <button
@@ -152,7 +152,7 @@ const ChangeFacultyPassword = () => {
                 className={`w-full pl-4 pr-10 py-2.5 border rounded-lg focus:ring-2 transition-all 
                   ${formData.confirmPassword && formData.newPassword !== formData.confirmPassword 
                     ? "border-red-300 focus:ring-red-500 focus:border-red-500 bg-red-50" 
-                    : "border-gray-300 focus:ring-indigo-500 focus:border-indigo-500"}`}
+                    : "border-gray-300 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"}`}
                 placeholder="Re-enter new password"
               />
               <button
@@ -189,7 +189,7 @@ const ChangeFacultyPassword = () => {
             className={`w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white 
               ${status.loading 
                 ? "bg-indigo-400 cursor-not-allowed" 
-                : "bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"}`}
+                : "bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#0891B2] hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#2563EB]/30"}`}
           >
             {status.loading ? (
               <>

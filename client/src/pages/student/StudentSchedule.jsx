@@ -59,7 +59,7 @@ const StudentSchedule = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50/50 text-indigo-600 space-y-4">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-transparent text-indigo-600 space-y-4">
         <Loader2 className="w-8 h-8 animate-spin" />
         <p className="font-medium text-gray-500">Syncing your timetable...</p>
       </div>
@@ -69,7 +69,7 @@ const StudentSchedule = () => {
   const currentDayClasses = schedule?.[activeDay] || [];
 
   return (
-    <div className="min-h-screen bg-gray-50/50 p-4 md:p-8 font-sans animate-in fade-in duration-500">
+    <div className="min-h-screen bg-transparent p-4 md:p-8 font-sans animate-in fade-in duration-500">
       <div className="max-w-7xl mx-auto space-y-8">
         
         {/* HEADER & DAY SELECTOR */}

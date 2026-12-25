@@ -195,7 +195,7 @@ const AddSchedule = () => {
   const theme = formData.type === 'Lab' ? 'purple' : formData.type === 'Leisure' ? 'green' : 'indigo';
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-6 font-sans">
+    <div className="min-h-screen bg-[#F4F7FC] flex flex-col items-center justify-center p-6 font-sans">
       
       {/* ERROR MODAL */}
       {error && (
@@ -235,7 +235,7 @@ const AddSchedule = () => {
           <div className="grid grid-cols-1 md:grid-cols-[1fr_2fr] gap-6">
             <div className="space-y-2">
               <label className="text-xs font-bold uppercase text-gray-500 tracking-wider flex items-center gap-1"><Calendar size={14} /> Day</label>
-              <select name="day" value={formData.day} onChange={handleChange} className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-medium">
+              <select name="day" value={formData.day} onChange={handleChange} className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#2563EB]/30 outline-none font-medium">
                 {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(d => (
                   <option key={d} value={d} className={d === currentDayName ? "font-bold text-indigo-600" : ""}>{d} {d === currentDayName ? '(Today)' : ''}</option>
                 ))}
@@ -244,7 +244,7 @@ const AddSchedule = () => {
 
             <div className="space-y-2">
               <label className="text-xs font-bold uppercase text-gray-500 tracking-wider flex items-center gap-1"><GraduationCap size={14} /> Branch</label>
-              <select name="branch" value={formData.branch} onChange={handleChange} className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-medium">
+              <select name="branch" value={formData.branch} onChange={handleChange} className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#2563EB]/30 outline-none font-medium">
                 {BRANCH_OPTIONS.map(b => (
                   <option key={b.code} value={b.code}>{b.code} - {b.name}</option>
                 ))}
@@ -258,7 +258,7 @@ const AddSchedule = () => {
             <div className="grid grid-cols-2 gap-6">
                 <div className="space-y-2">
                     <label className="text-xs font-bold uppercase text-gray-500 tracking-wider">Year</label>
-                    <select name="year" value={formData.year} onChange={(e) => setFormData({...formData, year: e.target.value, slotId: ''})} className="w-full p-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <select name="year" value={formData.year} onChange={(e) => setFormData({...formData, year: e.target.value, slotId: ''})} className="w-full p-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#2563EB]/30 outline-none">
                         {[1, 2, 3, 4].map(y => <option key={y} value={y}>{y} Year</option>)}
                     </select>
                 </div>
@@ -323,7 +323,7 @@ const AddSchedule = () => {
                     value={formData.subject} 
                     onChange={handleChange} 
                     readOnly={formData.type === 'Leisure'}
-                    className={`w-full pl-10 p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-medium ${formData.type === 'Leisure' ? 'text-gray-400 cursor-not-allowed' : 'text-gray-800'}`}
+                    className={`w-full pl-10 p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#2563EB]/30 outline-none font-medium ${formData.type === 'Leisure' ? 'text-gray-400 cursor-not-allowed' : 'text-gray-800'}`}
                   />
                 </div>
              </div>
@@ -337,7 +337,7 @@ const AddSchedule = () => {
                     value={formData.section} 
                     onChange={handleChange} 
                     disabled={formData.type === 'Leisure'}
-                    className="w-full pl-10 p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none appearance-none"
+                    className="w-full pl-10 p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#2563EB]/30 outline-none appearance-none"
                   >
                     {formData.type === 'Leisure' ? <option>N/A</option> : SECTION_OPTIONS.map(sec => <option key={sec} value={sec}>{sec}</option>)}
                   </select>
@@ -353,7 +353,7 @@ const AddSchedule = () => {
                     value={formData.room} 
                     onChange={handleChange} 
                     disabled={formData.type === 'Leisure'}
-                    className="w-full pl-10 p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none appearance-none font-medium"
+                    className="w-full pl-10 p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#2563EB]/30 outline-none appearance-none font-medium"
                   >
                     {formData.type === 'Leisure' ? <option>N/A</option> : (
                       <>
@@ -373,7 +373,7 @@ const AddSchedule = () => {
           <button 
             type="submit" 
             disabled={loading} 
-            className={`w-full py-4 text-white font-bold rounded-xl shadow-lg shadow-${theme}-200 transition-all active:scale-[0.98] flex justify-center items-center gap-2 ${formData.type === 'Leisure' ? 'bg-green-600 hover:bg-green-700' : formData.type === 'Lab' ? 'bg-purple-600 hover:bg-purple-700' : 'bg-indigo-600 hover:bg-indigo-700'}`}
+            className={`w-full py-4 text-white font-bold rounded-xl shadow-lg shadow-${theme}-200 transition-all active:scale-[0.98] flex justify-center items-center gap-2 ${formData.type === 'Leisure' ? 'bg-green-600 hover:bg-green-700' : formData.type === 'Lab' ? 'bg-gradient-to-r from-[#312E81] via-[#4F46E5] to-[#0891B2] hover:brightness-110' : 'bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#0891B2] hover:brightness-110'}`}
           >
             {loading ? <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span> : <><Save size={20} /> Save Schedule</>}
           </button>

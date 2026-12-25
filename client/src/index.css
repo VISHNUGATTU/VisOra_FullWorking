@@ -1,14 +1,34 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-* {
-  font-family: "Outfit", sans-serif;
+:root {
+  --visora-obsidian: #060C1D;
+  --visora-sapphire: #0B152E;
+  --visora-indigo: #312E81;
+  --visora-cobalt: #2563EB;
+  --visora-cyan: #06B6D4;
+  --visora-aqua: #22D3EE;
+  --visora-emerald: #10B981;
+  --visora-canvas: #F4F7FC;
+  --visora-border: #E2EAF4;
 }
 
-html {
-  scroll-behavior: smooth;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: "Plus Jakarta Sans", "Outfit", system-ui, -apple-system, sans-serif;
+    background-color: var(--visora-canvas);
+    color: var(--visora-obsidian);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: "Outfit", "Plus Jakarta Sans", system-ui, sans-serif;
+  }
+
+  code, pre, .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -17,8 +37,52 @@ html {
   }
 }
 
+/* Integrated VisOra Kinetic Aura utilities */
+@layer components {
+  .visora-gradient-text {
+    @apply bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#06B6D4] bg-clip-text text-transparent;
+  }
+
+  .visora-gradient-text-dark {
+    @apply bg-gradient-to-r from-[#818CF8] via-[#38BDF8] to-[#34D399] bg-clip-text text-transparent;
+  }
+
+  .visora-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#0891B2] px-5 py-2.5 text-sm font-semibold text-white shadow-visora-glow transition-all duration-200 hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55;
+  }
+
+  .visora-card {
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-visora-sm transition-all duration-200;
+  }
+
+  .visora-dark-hero {
+    background:
+      radial-gradient(circle at 85% 15%, rgba(6, 182, 212, 0.22), transparent 45%),
+      radial-gradient(circle at 12% 88%, rgba(79, 70, 229, 0.28), transparent 48%),
+      linear-gradient(135deg, #060C1D 0%, #0B152E 52%, #0F1D3D 100%);
+  }
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
+  border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(37, 99, 235, 0.45);
 }
 
 .visually-hidden:where(:not(:focus-within, :active)) {
@@ -34,7 +98,7 @@ html {
 }
 
 :where(a:any-link, button, input, select, textarea):focus-visible {
-  outline: 2px solid #0F4C81;
+  outline: 2px solid #2563EB;
   outline-offset: 2px;
 }
 
@@ -48,17 +112,45 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
-/* Accessible tab underline indicator (non-color indicator + forced-colors safe) */
+/* Accessible tab underline indicator aligned to Kinetic Iris Cobalt -> Cyan */
 .visora-tab[aria-selected="true"]::after {
   content: "";
   position: absolute;
   inset: auto 0 0;
-  border-block-end: 3px solid #0F4C81;
+  height: 3px;
+  border-radius: 9999px 9999px 0 0;
+  background: linear-gradient(90deg, #312E81 0%, #2563EB 55%, #06B6D4 100%);
 }
 
-/* Opt-in ambient ping animation */
+/* Subtle kinetic ambient animation */
 @media (prefers-reduced-motion: no-preference) {
   .visora-ping {
     animation: ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+
+  .visora-shutter-orbit {
+    animation: visoraOrbit 24s linear infinite;
+  }
+
+  .visora-shutter-orbit-reverse {
+    animation: visoraOrbitReverse 16s linear infinite;
+  }
+}
+
+@keyframes visoraOrbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes visoraOrbitReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
   }
 }

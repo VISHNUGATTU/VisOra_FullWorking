@@ -111,7 +111,7 @@ const EditProfile = () => {
 
   /* ================= UI ================= */
   return (
-    <div className="min-h-screen bg-slate-50/50 p-6 md:p-10 font-sans text-slate-900 animate-fade-in-up">
+    <div className="min-h-screen bg-transparent p-6 md:p-10 font-sans text-slate-900 animate-fade-in-up">
       <div className="max-w-3xl mx-auto space-y-6">
         
         {/* HEADER */}
@@ -146,7 +146,7 @@ const EditProfile = () => {
                 {/* Hover Overlay */}
                 <label
                   htmlFor="upload"
-                  className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-slate-900/60 text-white rounded-full opacity-0 group-hover:opacity-100 cursor-pointer transition-all duration-200 backdrop-blur-sm m-1"
+                  className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#060C1D]/60 text-white rounded-full opacity-0 group-hover:opacity-100 cursor-pointer transition-all duration-200 backdrop-blur-sm m-1"
                 >
                   <FiCamera size={24} className="mb-1" />
                   <span className="text-xs font-semibold tracking-wider uppercase">Change</span>

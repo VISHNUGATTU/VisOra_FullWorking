@@ -202,7 +202,7 @@ const UpdateFaculty = () => {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search by Name, Faculty ID, or Email..."
-          className="w-full pl-12 pr-4 py-4 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50 shadow-sm transition-all"
+          className="w-full pl-12 pr-4 py-4 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30/50 shadow-sm transition-all"
         />
 
         {/* RESULTS DROPDOWN */}
@@ -301,7 +301,7 @@ const UpdateFaculty = () => {
                                 designation: val === "Other" ? "" : val,
                                 });
                             }}
-                            className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 appearance-none font-medium text-slate-700"
+                            className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 appearance-none font-medium text-slate-700"
                         >
                             <option value="">Select Designation</option>
                             {designationOptions.map((d) => (
@@ -318,7 +318,7 @@ const UpdateFaculty = () => {
                             placeholder="Specify Designation"
                             value={faculty.designation}
                             onChange={(e) => setFaculty({ ...faculty, designation: e.target.value })}
-                            className="w-full mt-2 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium text-slate-700 animate-fade-in-up"
+                            className="w-full mt-2 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 font-medium text-slate-700 animate-fade-in-up"
                         />
                     )}
                 </div>
@@ -352,7 +352,7 @@ const UpdateFaculty = () => {
                             value={newPassword}
                             onChange={(e) => setNewPassword(e.target.value)}
                             placeholder="Leave blank to keep current"
-                            className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium text-slate-700"
+                            className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 font-medium text-slate-700"
                         />
                         <FiLock className="absolute right-4 top-3.5 text-slate-400" />
                     </div>
@@ -394,7 +394,7 @@ const UpdateFaculty = () => {
                                     value={imageUrl}
                                     onChange={(e) => setImageUrl(e.target.value)}
                                     placeholder="https://example.com/image.jpg"
-                                    className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                                    className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 text-sm"
                                 />
                             ) : (
                                 <label className="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-slate-300 rounded-xl cursor-pointer bg-slate-50 hover:bg-slate-100 transition">
@@ -453,7 +453,7 @@ const Input = ({ label, className = "", ...props }) => (
     </label>
     <input
       {...props}
-      className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium text-slate-800 disabled:opacity-60 disabled:cursor-not-allowed placeholder-slate-400 transition-all"
+      className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 font-medium text-slate-800 disabled:opacity-60 disabled:cursor-not-allowed placeholder-slate-400 transition-all"
     />
   </div>
 );

@@ -29,6 +29,7 @@ import {
 import { LoginCard } from "../components/Login";
 import PortalShowcaseTabs from "../components/marketing/PortalShowcaseTabs";
 import PilotRequestDialog from "../components/marketing/PilotRequestDialog";
+import { VisOraWordmark } from "../components/common/VisOraBrand";
 
 const IMPACT_METRICS = [
   { value: "6,000+", label: "Identities Indexed", detail: "Sub-millisecond FAISS search (< 1.5 ms)" },
@@ -259,63 +260,54 @@ const MarketingHome = () => {
   };
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 selection:bg-blue-100 selection:text-blue-900">
+    <div className="min-h-screen bg-[#F4F7FC] text-[#060C1D] selection:bg-cyan-100 selection:text-[#060C1D]">
       {/* Skip Link */}
       <a
         href="#main-content"
-        className="visually-hidden fixed left-4 top-4 z-50 rounded-xl bg-[#0F4C81] px-4 py-2 text-sm font-semibold text-white shadow-lg"
+        className="visually-hidden fixed left-4 top-4 z-50 rounded-xl bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white shadow-lg"
       >
         Skip to main content
       </a>
 
-      {/* Launch Announcement Strip */}
-      <div className="border-b border-blue-100 bg-blue-50/70 px-4 py-2 text-center text-xs font-medium text-slate-700">
+      {/* Midnight Sapphire Launch Announcement Strip */}
+      <div className="border-b border-white/10 bg-[#060C1D] px-4 py-2.5 text-center text-xs font-medium text-slate-300">
         <span className="inline-flex flex-wrap items-center justify-center gap-2">
-          <span className="rounded-full bg-[#0F4C81] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-            Product Launch
+          <span className="rounded-full bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#06B6D4] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white">
+            VisOra OS v3.5
           </span>
           <span>
-            VisOra 2.0 is live — Patented Autonomous AI Attendance (Indian Patent No. 202641036876)
+            Patented Autonomous Neural Attendance &amp; Identity Platform (Indian Patent No. 202641036876)
           </span>
           <a
             href="#contact"
-            className="inline-flex items-center gap-1 font-semibold text-[#0F4C81] hover:underline"
+            className="inline-flex items-center gap-1 font-semibold text-cyan-300 transition hover:text-cyan-200 hover:underline"
           >
             Talk to the founder <ArrowRight size={12} />
           </a>
         </span>
       </div>
 
-      {/* Sticky Light SaaS Header */}
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-1.5">
-              <img
-                src="/visora-logo.svg"
-                alt="VisOra"
-                className="h-full w-full object-contain"
-              />
-            </div>
-            <span className="text-xl font-bold tracking-tight text-slate-900">
-              Vis<span className="text-[#0F4C81]">Ora</span>
-            </span>
+      {/* Sticky Frosted Ceramic SaaS Header */}
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+          <Link to="/" className="flex items-center">
+            <VisOraWordmark size="sm" />
           </Link>
 
-          <nav aria-label="Primary" className="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex">
-            <a href="#product" className="transition hover:text-slate-950">
+          <nav aria-label="Primary" className="hidden items-center gap-7 text-sm font-semibold text-slate-600 md:flex">
+            <a href="#product" className="transition hover:text-[#2563EB]">
               Product
             </a>
-            <a href="#how-it-works" className="transition hover:text-slate-950">
+            <a href="#how-it-works" className="transition hover:text-[#2563EB]">
               How It Works
             </a>
-            <a href="#solutions" className="transition hover:text-slate-950">
+            <a href="#solutions" className="transition hover:text-[#2563EB]">
               Solutions
             </a>
-            <a href="#pricing" className="transition hover:text-slate-950">
+            <a href="#pricing" className="transition hover:text-[#2563EB]">
               Pricing
             </a>
-            <a href="#contact" className="transition hover:text-slate-950">
+            <a href="#contact" className="transition hover:text-[#2563EB]">
               Contact
             </a>
           </nav>
@@ -323,7 +315,7 @@ const MarketingHome = () => {
           <div className="hidden items-center gap-3 md:flex">
             <Link
               to="/portal"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-semibold text-slate-800 transition hover:border-[#0F4C81]/40 hover:bg-blue-50 hover:text-[#0F4C81]"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-[#F4F7FC] px-3.5 py-2 text-sm font-semibold text-[#060C1D] transition hover:border-blue-300 hover:bg-blue-50/70 hover:text-[#2563EB]"
             >
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
               Open VisOra App
@@ -331,7 +323,7 @@ const MarketingHome = () => {
             <button
               type="button"
               onClick={() => openPilotWithPreset()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F4C81] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0c3d68]"
+              className="visora-btn-primary px-4 py-2"
             >
               Start Free Pilot
               <ArrowRight size={15} />
@@ -344,7 +336,7 @@ const MarketingHome = () => {
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-nav-drawer"
             aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 md:hidden"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-[#F4F7FC] text-slate-700 md:hidden"
           >
             {mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
           </button>
@@ -357,7 +349,7 @@ const MarketingHome = () => {
             aria-label="Mobile"
             className="border-t border-slate-200 bg-white px-4 py-4 md:hidden"
           >
-            <div className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
+            <div className="flex flex-col gap-1.5 text-sm font-semibold text-slate-700">
               {[
                 { href: "#product", label: "Product" },
                 { href: "#how-it-works", label: "How It Works" },
@@ -370,7 +362,7 @@ const MarketingHome = () => {
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-lg px-3 py-2 hover:bg-slate-50"
+                  className="rounded-xl px-3 py-2 hover:bg-[#F4F7FC] hover:text-[#2563EB]"
                 >
                   {item.label}
                 </a>
@@ -379,15 +371,15 @@ const MarketingHome = () => {
                 <Link
                   to="/portal"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-center text-sm font-semibold text-slate-800"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-center text-sm font-semibold text-[#060C1D]"
                 >
                   <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  Open VisOra App
+                  Open App
                 </Link>
                 <button
                   type="button"
                   onClick={() => openPilotWithPreset()}
-                  className="rounded-xl bg-[#0F4C81] px-3 py-2.5 text-center text-sm font-semibold text-white"
+                  className="visora-btn-primary px-3 py-2.5"
                 >
                   Start Pilot
                 </button>
@@ -398,31 +390,37 @@ const MarketingHome = () => {
       </header>
 
       <main id="main-content" tabIndex={-1} className="outline-none">
-        {/* CENTERED SAAS PRODUCT LAUNCH HERO */}
-        <section className="relative overflow-hidden border-b border-slate-200 bg-[radial-gradient(ellipse_at_top,rgba(15,76,129,0.08),transparent_55%)] pb-20 pt-16 sm:pt-20 lg:pb-24 lg:pt-24">
+        {/* KINETIC IRIS AURA HERO */}
+        <section
+          className="relative overflow-hidden border-b border-slate-200/80 pb-20 pt-16 sm:pt-20 lg:pb-24 lg:pt-24"
+          style={{
+            background:
+              "radial-gradient(ellipse at 20% 0%, rgba(49, 46, 129, 0.08), transparent 48%), radial-gradient(ellipse at 82% 8%, rgba(6, 182, 212, 0.12), transparent 45%), #FFFFFF",
+          }}
+        >
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             {/* Centered Launch Copy */}
             <div className="mx-auto max-w-3xl text-center">
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F4C81] shadow-sm">
-                <Sparkles size={14} />
+              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-white/90 px-4 py-1.5 text-xs font-semibold text-[#2563EB] shadow-visora-sm">
+                <Sparkles size={14} className="text-[#06B6D4]" />
                 <span>Now Available for Universities, Colleges &amp; Enterprise Campuses</span>
               </div>
 
-              <h1 className="mt-6 text-4xl font-bold leading-[1.1] tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
+              <h1 className="mt-6 font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-[#060C1D] sm:text-5xl lg:text-6xl">
                 Attendance that runs itself.{" "}
-                <span className="text-[#0F4C81]">Verified by science.</span>
+                <span className="visora-gradient-text">Verified by science.</span>
               </h1>
 
               <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg">
                 VisOra transforms standard classroom cameras into an invisible, spoof-proof
-                attendance service—combining 512D ArcFace recognition, capillary pulse liveness, and
-                automatic roster sync so faculty never waste lecture time on roll calls again.
+                attendance operating system—combining 512D ArcFace recognition, capillary pulse
+                liveness, and automatic roster sync across every campus role.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
                 <Link
                   to="/portal"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#0F4C81] px-6 py-3.5 text-sm font-semibold text-white shadow-md shadow-blue-900/15 transition hover:bg-[#0c3d68]"
+                  className="visora-btn-primary px-6 py-3.5"
                 >
                   Launch Institutional Portal
                   <ArrowRight size={16} />
@@ -431,14 +429,14 @@ const MarketingHome = () => {
                 <button
                   type="button"
                   onClick={() => openPilotWithPreset()}
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-slate-400 hover:bg-slate-50"
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold text-[#060C1D] shadow-sm transition hover:border-blue-300 hover:bg-[#F4F7FC]"
                 >
                   Book a Live Demo
                 </button>
 
                 <a
                   href="#portal-gateway"
-                  className="inline-flex items-center gap-1 px-3 py-2 text-sm font-semibold text-[#0F4C81] hover:underline"
+                  className="inline-flex items-center gap-1 px-3 py-2 text-sm font-semibold text-[#2563EB] hover:underline"
                 >
                   Sign in on this page ↓
                 </a>
@@ -446,41 +444,39 @@ const MarketingHome = () => {
 
               <div className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-slate-500">
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 size={14} className="text-emerald-600" />
+                  <CheckCircle2 size={14} className="text-[#10B981]" />
                   Works with existing IP/CCTV cameras
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck size={14} className="text-[#0F4C81]" />
+                  <ShieldCheck size={14} className="text-[#2563EB]" />
                   Patented 5-Phase Architecture
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Lock size={14} className="text-teal-700" />
+                  <Lock size={14} className="text-[#0891B2]" />
                   Cloud SaaS or On-Premise Docker
                 </span>
               </div>
             </div>
 
-            {/* Clean Light SaaS Product Launch Showcase Window */}
+            {/* Midnight-Sapphire-Framed Live OS Product Showcase Window */}
             <div className="mx-auto mt-14 max-w-5xl">
-              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/[0.08]">
-                {/* Browser Chrome Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
-                    <span className="ml-2 rounded-md border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-500">
+              <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-[0_28px_70px_-24px_rgba(6,12,29,0.22)]">
+                {/* Midnight Sapphire Browser Chrome Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#060C1D] px-5 py-3.5 text-white">
+                  <div className="flex items-center gap-2.5">
+                    <img src="/visora-logo.svg" alt="" className="h-5 w-5" />
+                    <span className="rounded-md border border-white/15 bg-white/[0.06] px-2.5 py-0.5 font-mono text-[11px] font-medium text-cyan-200">
                       visora.cloud / faculty / live-session
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  <div className="flex items-center gap-3">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-emerald-300">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                       Autonomous Capture Synced
                     </span>
                     <Link
                       to="/portal?role=faculty"
-                      className="text-xs font-semibold text-[#0F4C81] hover:underline"
+                      className="text-xs font-semibold text-cyan-300 hover:text-cyan-200 hover:underline"
                     >
                       Open Live App →
                     </Link>
@@ -491,18 +487,18 @@ const MarketingHome = () => {
                 <div className="p-5 sm:p-7">
                   <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5">
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-[#0F4C81]">
+                      <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#2563EB]">
                         CS-304 · Artificial Intelligence &amp; Vision · Section A
                       </p>
-                      <h2 className="mt-1 text-lg font-bold text-slate-900 sm:text-xl">
+                      <h2 className="mt-1 font-display text-lg font-bold text-[#060C1D] sm:text-xl">
                         Morning Lecture Roster — Auto-Ticked &amp; Liveness Verified
                       </h2>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                      <span className="rounded-xl border border-slate-200 bg-[#F4F7FC] px-3 py-1.5 font-mono text-xs font-semibold text-slate-700">
                         Stochastic Trigger: +14 min
                       </span>
-                      <span className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">
+                      <span className="rounded-xl bg-gradient-to-r from-[#0891B2] to-[#10B981] px-3 py-1.5 text-xs font-semibold text-white shadow-sm">
                         Telegram Card Sent
                       </span>
                     </div>
@@ -510,21 +506,21 @@ const MarketingHome = () => {
 
                   {/* Mini KPI Row */}
                   <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                      <p className="text-xs font-medium text-slate-500">Verified Attendance</p>
-                      <p className="mt-1 text-2xl font-bold text-slate-900">
+                    <div className="rounded-2xl border border-slate-200/80 bg-[#F4F7FC] p-4">
+                      <p className="text-xs font-semibold text-slate-500">Verified Attendance</p>
+                      <p className="mt-1 font-display text-2xl font-bold text-[#060C1D]">
                         58 <span className="text-sm font-medium text-slate-500">/ 60 (96.7%)</span>
                       </p>
                     </div>
-                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                      <p className="text-xs font-medium text-slate-500">Anti-Spoof Liveness</p>
-                      <p className="mt-1 text-2xl font-bold text-emerald-700">
-                        100% <span className="text-sm font-medium text-slate-500">rPPG + Thermal</span>
+                    <div className="rounded-2xl border border-emerald-200/70 bg-emerald-50/60 p-4">
+                      <p className="text-xs font-semibold text-emerald-700">Anti-Spoof Liveness</p>
+                      <p className="mt-1 font-display text-2xl font-bold text-emerald-700">
+                        100% <span className="text-sm font-medium text-emerald-600">rPPG + Thermal</span>
                       </p>
                     </div>
-                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                      <p className="text-xs font-medium text-slate-500">FAISS Vector Search</p>
-                      <p className="mt-1 text-2xl font-bold text-[#0F4C81]">
+                    <div className="rounded-2xl border border-blue-200/70 bg-blue-50/60 p-4">
+                      <p className="text-xs font-semibold text-[#2563EB]">FAISS Vector Search</p>
+                      <p className="mt-1 font-display text-2xl font-bold text-[#312E81]">
                         1.18 ms <span className="text-sm font-medium text-slate-500">avg match</span>
                       </p>
                     </div>
@@ -580,12 +576,12 @@ const MarketingHome = () => {
         </section>
 
         {/* BUSINESS OUTCOMES STRIP */}
-        <section className="border-b border-slate-200 bg-slate-50 py-12">
+        <section className="border-b border-slate-200/80 bg-[#F4F7FC] py-12">
           <div className="mx-auto grid max-w-7xl gap-6 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
             {IMPACT_METRICS.map((item) => (
-              <div key={item.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <p className="text-3xl font-bold tracking-tight text-[#0F4C81]">{item.value}</p>
-                <p className="mt-1 text-sm font-semibold text-slate-900">{item.label}</p>
+              <div key={item.label} className="visora-card p-5 hover:border-blue-200 hover:shadow-visora-md">
+                <p className="visora-gradient-text font-display text-3xl font-extrabold tracking-tight">{item.value}</p>
+                <p className="mt-1 text-sm font-bold text-[#060C1D]">{item.label}</p>
                 <p className="mt-1 text-xs leading-5 text-slate-500">{item.detail}</p>
               </div>
             ))}
@@ -595,7 +591,7 @@ const MarketingHome = () => {
         {/* PRODUCT LAUNCH BENTO GRID */}
         <section id="product" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
-            <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-[#0F4C81]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-[#2563EB]">
               Built for Real Classrooms
             </span>
             <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
@@ -611,7 +607,7 @@ const MarketingHome = () => {
             {/* Wide Bento Card 1 */}
             <article className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-7 shadow-sm lg:col-span-7">
               <div>
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-[#0F4C81]">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-[#2563EB]">
                   <ScanFace size={22} />
                 </div>
                 <h3 className="mt-5 text-xl font-bold text-slate-900">
@@ -709,7 +705,7 @@ const MarketingHome = () => {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="max-w-2xl">
               <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">
-                <Clock size={14} className="text-[#0F4C81]" />
+                <Clock size={14} className="text-[#2563EB]" />
                 Rapid Campus Rollout
               </span>
               <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
@@ -723,7 +719,7 @@ const MarketingHome = () => {
                   key={item.step}
                   className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
                 >
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 font-mono text-sm font-bold text-[#0F4C81]">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 font-mono text-sm font-bold text-[#2563EB]">
                     {item.step}
                   </span>
                   <h3 className="mt-5 text-lg font-bold text-slate-900">{item.title}</h3>
@@ -763,21 +759,22 @@ const MarketingHome = () => {
           </div>
         </section>
 
-        {/* MOUNTED LIVE INSTITUTIONAL PORTAL */}
-        <section id="portal-gateway" className="border-y border-slate-200 bg-slate-50 py-20">
+        {/* MOUNTED LIVE INSTITUTIONAL PORTAL (MIDNIGHT SAPPHIRE STAGE) */}
+        <section id="portal-gateway" className="visora-dark-hero border-y border-white/10 py-20 text-white">
           <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[1fr_430px] lg:px-8">
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white px-3 py-1 text-xs font-semibold text-[#0F4C81] shadow-sm">
+              <span className="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 font-mono text-xs font-bold text-cyan-300">
                 <ShieldCheck size={14} />
                 Live Institutional Portal
               </span>
-              <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-                Already a VisOra campus? Sign in right here.
+              <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                Already a VisOra campus?{" "}
+                <span className="visora-gradient-text-dark">Sign in right here.</span>
               </h2>
-              <p className="mt-4 max-w-xl text-sm leading-7 text-slate-600 sm:text-base">
+              <p className="mt-4 max-w-xl text-sm leading-7 text-slate-300 sm:text-base">
                 The live VisOra authentication portal is mounted directly here and connects to your
-                deployed institutional backend—or open the dedicated full-screen sign-in page at{" "}
-                <Link to="/portal" className="font-semibold text-[#0F4C81] hover:underline">
+                deployed institutional backend—or open the dedicated full-screen identity gateway at{" "}
+                <Link to="/portal" className="font-semibold text-cyan-300 hover:underline">
                   /portal
                 </Link>
                 .
@@ -785,7 +782,7 @@ const MarketingHome = () => {
 
               {/* Quick Role Presets */}
               <div className="mt-7">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <p className="font-mono text-xs font-bold uppercase tracking-wider text-slate-400">
                   Select your workspace role
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2.5">
@@ -802,8 +799,8 @@ const MarketingHome = () => {
                         onClick={() => setGatewayRole(item.id)}
                         className={`rounded-xl border px-4 py-2 text-xs font-semibold transition ${
                           active
-                            ? "border-[#0F4C81] bg-[#0F4C81] text-white shadow-sm"
-                            : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                            ? "border-cyan-400/50 bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#0891B2] text-white shadow-lg shadow-blue-950/50"
+                            : "border-white/15 bg-white/[0.05] text-slate-200 hover:border-cyan-400/35 hover:bg-white/10"
                         }`}
                       >
                         {item.label}
@@ -814,19 +811,19 @@ const MarketingHome = () => {
               </div>
 
               <div className="mt-8 grid max-w-lg gap-3 sm:grid-cols-2">
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                  <p className="text-xs font-bold text-slate-900">HTTP-Only Cookie Sessions</p>
-                  <p className="mt-1 text-xs leading-5 text-slate-600">
+                <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm">
+                  <p className="text-xs font-bold text-white">HTTP-Only + Bearer Sessions</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-400">
                     Role-isolated JWT sessions keep student, faculty, and admin workspaces secure.
                   </p>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                  <p className="text-xs font-bold text-slate-900">Dedicated Login Screen</p>
-                  <p className="mt-1 text-xs leading-5 text-slate-600">
-                    Need the standalone sign-in view?{" "}
+                <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm">
+                  <p className="text-xs font-bold text-white">Full-Screen Kinetic Gateway</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-400">
+                    Prefer the dedicated login view?{" "}
                     <Link
                       to={`/portal?role=${gatewayRole}`}
-                      className="font-semibold text-[#0F4C81] hover:underline"
+                      className="font-semibold text-cyan-300 hover:underline"
                     >
                       Open /portal →
                     </Link>
@@ -837,7 +834,7 @@ const MarketingHome = () => {
 
             {/* Mounted Light LoginCard */}
             <div className="mx-auto w-full max-w-[430px]">
-              <LoginCard embedded theme="light" initialRole={gatewayRole} />
+              <LoginCard embedded theme="light" initialRole={gatewayRole} onRoleChange={setGatewayRole} />
             </div>
           </div>
         </section>
@@ -847,7 +844,7 @@ const MarketingHome = () => {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
               <div className="max-w-2xl">
-                <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-[#0F4C81]">
+                <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-[#2563EB]">
                   <Building2 size={14} />
                   Simple Institutional Pricing
                 </span>
@@ -859,7 +856,7 @@ const MarketingHome = () => {
               <div className="flex flex-wrap items-center gap-3 self-start">
                 {/* Auto-detected Currency Selector */}
                 <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5">
-                  <Globe size={14} className="text-[#0F4C81]" />
+                  <Globe size={14} className="text-[#2563EB]" />
                   <label htmlFor="pricing-currency" className="sr-only">
                     Currency
                   </label>
@@ -884,7 +881,7 @@ const MarketingHome = () => {
                     aria-pressed={annualBilling}
                     className={`rounded-lg px-4 py-2 text-xs font-semibold transition ${
                       annualBilling
-                        ? "bg-[#0F4C81] text-white shadow-sm"
+                        ? "bg-[#2563EB] text-white shadow-sm"
                         : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
@@ -896,7 +893,7 @@ const MarketingHome = () => {
                     aria-pressed={!annualBilling}
                     className={`rounded-lg px-4 py-2 text-xs font-semibold transition ${
                       !annualBilling
-                        ? "bg-[#0F4C81] text-white shadow-sm"
+                        ? "bg-[#2563EB] text-white shadow-sm"
                         : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
@@ -920,7 +917,7 @@ const MarketingHome = () => {
                     key={plan.id}
                     className={`flex flex-col justify-between rounded-2xl border bg-white p-7 ${
                       plan.highlighted
-                        ? "border-[#0F4C81] shadow-xl shadow-blue-900/[0.08] ring-1 ring-[#0F4C81]/20"
+                        ? "border-[#2563EB] shadow-xl shadow-blue-900/[0.08] ring-1 ring-[#2563EB]/20"
                         : "border-slate-200 shadow-sm"
                     }`}
                   >
@@ -930,7 +927,7 @@ const MarketingHome = () => {
                         <span
                           className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                             plan.highlighted
-                              ? "bg-blue-50 text-[#0F4C81]"
+                              ? "bg-blue-50 text-[#2563EB]"
                               : "bg-slate-100 text-slate-700"
                           }`}
                         >
@@ -950,7 +947,7 @@ const MarketingHome = () => {
                             </span>
                           </>
                         ) : (
-                          <span className="text-2xl font-bold tracking-tight text-[#0F4C81]">
+                          <span className="text-2xl font-bold tracking-tight text-[#2563EB]">
                             {plan.unit}
                           </span>
                         )}
@@ -973,8 +970,8 @@ const MarketingHome = () => {
                       onClick={() => openPilotWithPreset(plan.id)}
                       className={`mt-8 w-full rounded-xl px-4 py-3 text-sm font-semibold transition ${
                         plan.highlighted
-                          ? "bg-[#0F4C81] text-white shadow-sm hover:bg-[#0c3d68]"
-                          : "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
+                          ? "visora-btn-primary py-3"
+                          : "border border-slate-300 bg-white text-[#060C1D] hover:border-blue-300 hover:bg-[#F4F7FC]"
                       }`}
                     >
                       {price !== null ? `Start ${plan.name} Pilot` : "Contact Founder"}
@@ -1006,7 +1003,7 @@ const MarketingHome = () => {
                         <label htmlFor="roi-students" className="text-slate-700">
                           Student Population
                         </label>
-                        <span className="font-mono text-[#0F4C81]">
+                        <span className="font-mono text-[#2563EB]">
                           {studentsCount.toLocaleString()} seats
                         </span>
                       </div>
@@ -1018,7 +1015,7 @@ const MarketingHome = () => {
                         step="500"
                         value={studentsCount}
                         onChange={(e) => setStudentsCount(Number(e.target.value))}
-                        className="w-full accent-[#0F4C81]"
+                        className="w-full accent-[#2563EB]"
                       />
                     </div>
 
@@ -1027,7 +1024,7 @@ const MarketingHome = () => {
                         <label htmlFor="roi-classrooms" className="text-slate-700">
                           Active Classrooms
                         </label>
-                        <span className="font-mono text-[#0F4C81]">
+                        <span className="font-mono text-[#2563EB]">
                           {classroomsCount} rooms
                         </span>
                       </div>
@@ -1039,7 +1036,7 @@ const MarketingHome = () => {
                         step="5"
                         value={classroomsCount}
                         onChange={(e) => setClassroomsCount(Number(e.target.value))}
-                        className="w-full accent-[#0F4C81]"
+                        className="w-full accent-[#2563EB]"
                       />
                     </div>
                   </div>
@@ -1059,7 +1056,7 @@ const MarketingHome = () => {
                       <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                         Recommended Plan
                       </p>
-                      <p className="mt-1 text-lg font-bold text-[#0F4C81]">{recommendedTierName}</p>
+                      <p className="mt-1 text-lg font-bold text-[#2563EB]">{recommendedTierName}</p>
                     </div>
                   </div>
                   <div className="mt-4 flex items-center justify-between gap-3">
@@ -1069,7 +1066,7 @@ const MarketingHome = () => {
                     <button
                       type="button"
                       onClick={() => openPilotWithPreset(recommendedTierId, studentsCount)}
-                      className="rounded-xl bg-[#0F4C81] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#0c3d68]"
+                      className="visora-btn-primary px-4 py-2 text-xs"
                     >
                       Configure Pilot →
                     </button>
@@ -1086,7 +1083,7 @@ const MarketingHome = () => {
             <div className="grid gap-10 lg:grid-cols-[1.05fr_0.95fr]">
               {/* Founder Bio & Direct Contact Cards */}
               <div>
-                <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white px-3 py-1 text-xs font-semibold text-[#0F4C81] shadow-sm">
+                <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white px-3 py-1 text-xs font-semibold text-[#2563EB] shadow-sm">
                   <Award size={14} />
                   Founder &amp; Co-Inventor
                 </span>
@@ -1103,7 +1100,7 @@ const MarketingHome = () => {
                 <ul className="mt-6 space-y-2.5">
                   {FOUNDER_CREDENTIALS.map((cred) => (
                     <li key={cred} className="flex items-start gap-2.5 text-sm text-slate-700">
-                      <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[#0F4C81]" />
+                      <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[#2563EB]" />
                       <span>{cred}</span>
                     </li>
                   ))}
@@ -1113,9 +1110,9 @@ const MarketingHome = () => {
                 <div className="mt-8 grid gap-3 sm:grid-cols-2">
                   <a
                     href="mailto:gattuvishnuphani@gmail.com"
-                    className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-[#0F4C81]"
+                    className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-[#2563EB]"
                   >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#0F4C81]">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
                       <Mail size={18} />
                     </div>
                     <div className="min-w-0">
@@ -1130,7 +1127,7 @@ const MarketingHome = () => {
 
                   <a
                     href="tel:+918341426446"
-                    className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-[#0F4C81]"
+                    className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-[#2563EB]"
                   >
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
                       <Phone size={18} />
@@ -1147,7 +1144,7 @@ const MarketingHome = () => {
                     href="https://www.linkedin.com/in/GattuVishnuPhani"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-[#0F4C81]"
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-[#2563EB]"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
@@ -1169,7 +1166,7 @@ const MarketingHome = () => {
                     href="https://github.com/VISHNUGATTU"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-[#0F4C81]"
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-[#2563EB]"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-800">
@@ -1217,7 +1214,7 @@ const MarketingHome = () => {
                         value={contactForm.name}
                         onChange={handleContactChange}
                         placeholder="Dr. Rajesh Kumar"
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#0F4C81] focus:bg-white focus:ring-2 focus:ring-blue-600/15"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#2563EB] focus:bg-white focus:ring-2 focus:ring-blue-600/15"
                       />
                     </div>
 
@@ -1233,7 +1230,7 @@ const MarketingHome = () => {
                         value={contactForm.organization}
                         onChange={handleContactChange}
                         placeholder="Campus or Enterprise Name"
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#0F4C81] focus:bg-white focus:ring-2 focus:ring-blue-600/15"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#2563EB] focus:bg-white focus:ring-2 focus:ring-blue-600/15"
                       />
                     </div>
                   </div>
@@ -1251,7 +1248,7 @@ const MarketingHome = () => {
                       value={contactForm.email}
                       onChange={handleContactChange}
                       placeholder="you@institution.edu"
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#0F4C81] focus:bg-white focus:ring-2 focus:ring-blue-600/15"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#2563EB] focus:bg-white focus:ring-2 focus:ring-blue-600/15"
                     />
                   </div>
 
@@ -1266,13 +1263,13 @@ const MarketingHome = () => {
                       value={contactForm.message}
                       onChange={handleContactChange}
                       placeholder="Tell us about your student count, classrooms, or pilot timeline..."
-                      className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#0F4C81] focus:bg-white focus:ring-2 focus:ring-blue-600/15"
+                      className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#2563EB] focus:bg-white focus:ring-2 focus:ring-blue-600/15"
                     />
                   </div>
 
                   <button
                     type="submit"
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F4C81] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0c3d68]"
+                    className="visora-btn-primary w-full py-3"
                   >
                     <Send size={16} />
                     Email Vishnu Phani Gattu (Gmail)
@@ -1283,7 +1280,7 @@ const MarketingHome = () => {
                       <p className="font-semibold">
                         Gmail compose opened with your pre-filled inquiry.
                       </p>
-                      <div className="mt-2 flex flex-wrap items-center gap-3 font-semibold text-[#0F4C81]">
+                      <div className="mt-2 flex flex-wrap items-center gap-3 font-semibold text-[#2563EB]">
                         <a
                           href={contactGmailUrl}
                           target="_blank"
@@ -1313,57 +1310,52 @@ const MarketingHome = () => {
         </section>
       </main>
 
-      {/* 4-COLUMN LIGHT BUSINESS FOOTER */}
-      <footer className="border-t border-slate-200 bg-white py-14">
+      {/* 4-COLUMN MIDNIGHT SAPPHIRE FOOTER */}
+      <footer className="border-t border-white/10 bg-[#060C1D] py-14 text-slate-300">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
           <div>
-            <div className="flex items-center gap-2.5">
-              <img src="/visora-logo.svg" alt="VisOra" className="h-7 w-7 object-contain" />
-              <span className="text-lg font-bold tracking-tight text-slate-900">
-                Vis<span className="text-[#0F4C81]">Ora</span>
-              </span>
-            </div>
-            <p className="mt-3 text-xs leading-6 text-slate-500">
+            <VisOraWordmark dark size="sm" subtitle="Autonomous Vision OS" />
+            <p className="mt-4 text-xs leading-6 text-slate-400">
               Autonomous Neural Identity &amp; Attendance Synchronization Platform. Indian Patent
               Application No. 202641036876.
             </p>
           </div>
 
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">Product</h2>
-            <ul className="mt-3 space-y-2 text-xs font-medium text-slate-600">
-              <li><a href="#product" className="hover:text-[#0F4C81]">Capabilities</a></li>
-              <li><a href="#how-it-works" className="hover:text-[#0F4C81]">How It Works</a></li>
-              <li><a href="#solutions" className="hover:text-[#0F4C81]">Role Portals</a></li>
-              <li><a href="#pricing" className="hover:text-[#0F4C81]">Pricing &amp; ROI</a></li>
+            <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-white">Product</h2>
+            <ul className="mt-3 space-y-2 text-xs font-medium text-slate-400">
+              <li><a href="#product" className="transition hover:text-cyan-300">Capabilities</a></li>
+              <li><a href="#how-it-works" className="transition hover:text-cyan-300">How It Works</a></li>
+              <li><a href="#solutions" className="transition hover:text-cyan-300">Role Portals</a></li>
+              <li><a href="#pricing" className="transition hover:text-cyan-300">Pricing &amp; ROI</a></li>
             </ul>
           </div>
 
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+            <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-white">
               Institutional Access
             </h2>
-            <ul className="mt-3 space-y-2 text-xs font-medium text-slate-600">
-              <li><Link to="/portal?role=student" className="hover:text-[#0F4C81]">Student Portal</Link></li>
-              <li><Link to="/portal?role=faculty" className="hover:text-[#0F4C81]">Faculty Live HUD</Link></li>
-              <li><Link to="/portal?role=admin" className="hover:text-[#0F4C81]">Admin Command Center</Link></li>
-              <li><Link to="/portal" className="hover:text-[#0F4C81]">Full-Screen Sign In</Link></li>
+            <ul className="mt-3 space-y-2 text-xs font-medium text-slate-400">
+              <li><Link to="/portal?role=student" className="transition hover:text-cyan-300">Student Portal</Link></li>
+              <li><Link to="/portal?role=faculty" className="transition hover:text-cyan-300">Faculty Live HUD</Link></li>
+              <li><Link to="/portal?role=admin" className="transition hover:text-cyan-300">Admin Command Center</Link></li>
+              <li><Link to="/portal" className="transition hover:text-cyan-300">Full-Screen Sign In</Link></li>
             </ul>
           </div>
 
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+            <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-white">
               Contact Founder
             </h2>
-            <ul className="mt-3 space-y-2 text-xs text-slate-600">
-              <li className="font-semibold text-slate-900">Vishnu Phani Gattu</li>
+            <ul className="mt-3 space-y-2 text-xs text-slate-400">
+              <li className="font-semibold text-white">Vishnu Phani Gattu</li>
               <li>
-                <a href="mailto:gattuvishnuphani@gmail.com" className="hover:text-[#0F4C81]">
+                <a href="mailto:gattuvishnuphani@gmail.com" className="transition hover:text-cyan-300">
                   gattuvishnuphani@gmail.com
                 </a>
               </li>
               <li>
-                <a href="tel:+918341426446" className="hover:text-[#0F4C81]">
+                <a href="tel:+918341426446" className="transition hover:text-cyan-300">
                   +91 8341426446
                 </a>
               </li>
@@ -1372,16 +1364,16 @@ const MarketingHome = () => {
                   href="https://www.linkedin.com/in/GattuVishnuPhani"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-semibold text-[#0F4C81] hover:underline"
+                  className="font-semibold text-cyan-300 hover:underline"
                 >
                   LinkedIn
                 </a>
-                <span className="text-slate-300">·</span>
+                <span className="text-slate-600">·</span>
                 <a
                   href="https://github.com/VISHNUGATTU"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-semibold text-[#0F4C81] hover:underline"
+                  className="font-semibold text-cyan-300 hover:underline"
                 >
                   GitHub
                 </a>
@@ -1390,7 +1382,7 @@ const MarketingHome = () => {
           </div>
         </div>
 
-        <div className="mx-auto mt-10 max-w-7xl border-t border-slate-100 px-4 pt-6 text-center text-[11px] text-slate-500 sm:px-6 lg:px-8">
+        <div className="mx-auto mt-10 max-w-7xl border-t border-white/10 px-4 pt-6 text-center text-[11px] text-slate-500 sm:px-6 lg:px-8">
           © 2026 VisOra · Founded &amp; Co-Invented by Vishnu Phani Gattu · Hyderabad, India.
         </div>
       </footer>

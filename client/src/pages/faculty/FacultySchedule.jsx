@@ -97,7 +97,7 @@ const FacultySchedule = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/50 text-slate-800 font-sans p-6 lg:p-10 animate-fade-in-up">
+    <div className="min-h-screen bg-transparent text-slate-800 font-sans p-6 lg:p-10 animate-fade-in-up">
       <div className="max-w-7xl mx-auto">
         
         {/* HEADER */}
@@ -113,7 +113,7 @@ const FacultySchedule = () => {
           </div>
           <button
             onClick={() => navigate('/faculty/add-schedule')}
-            className="flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl transition-all shadow-md shadow-indigo-200 active:scale-95"
+            className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#0891B2] hover:brightness-110 text-white text-sm font-bold rounded-xl transition-all shadow-md shadow-indigo-200 active:scale-95"
           >
             <Plus size={18} strokeWidth={3} /> Add New Slot
           </button>
@@ -157,7 +157,7 @@ const FacultySchedule = () => {
 
 const DeleteConfirmationModal = ({ onCancel, onConfirm }) => {
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 animate-in fade-in duration-200" onClick={onCancel}>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#060C1D]/40 backdrop-blur-sm p-4 animate-in fade-in duration-200" onClick={onCancel}>
       <div className="w-[400px] bg-white rounded-3xl shadow-2xl p-8 relative flex flex-col items-center text-center animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
         <div className="h-16 w-16 bg-rose-50 rounded-full flex items-center justify-center mb-5 border-4 border-rose-100">
           <Trash2 className="text-rose-500" size={28} />
@@ -191,7 +191,7 @@ const DayRow = ({ dayName, classes, onAdd, onClassClick }) => {
     >
       {/* Left Column (Day Indicator) */}
       <div className={`p-4 w-full md:w-32 flex-shrink-0 flex md:flex-col items-center justify-center gap-2 border-b md:border-b-0 md:border-r 
-        ${isToday ? 'bg-indigo-50/60 border-indigo-100' : 'bg-slate-50/50 border-slate-100'}`}
+        ${isToday ? 'bg-indigo-50/60 border-indigo-100' : 'bg-transparent border-slate-100'}`}
       >
         <span className={`text-2xl md:text-3xl font-black tracking-tighter ${isToday ? 'text-indigo-600' : 'text-slate-400'}`}>
           {shortDay}
@@ -210,7 +210,7 @@ const DayRow = ({ dayName, classes, onAdd, onClassClick }) => {
             ))
         ) : (
           <div className="flex flex-col items-center justify-center w-full h-full py-4 opacity-50 select-none">
-            <span className="text-sm font-medium text-slate-400 border border-dashed border-slate-200 px-6 py-3 rounded-xl bg-slate-50/50">
+            <span className="text-sm font-medium text-slate-400 border border-dashed border-slate-200 px-6 py-3 rounded-xl bg-transparent">
               No classes scheduled
             </span>
           </div>
@@ -331,7 +331,7 @@ const ClassDetailsModal = ({ data, onClose, onDelete }) => {
     : { bg: 'bg-indigo-600', badge: 'bg-indigo-500/30 text-white border-indigo-400', icon: 'text-indigo-300' };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in duration-200" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#060C1D]/60 backdrop-blur-sm p-4 animate-in fade-in duration-200" onClick={onClose}>
       <div className="w-[500px] max-w-full bg-white rounded-3xl shadow-2xl overflow-hidden relative flex flex-col animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
         
         {/* Modal Header */}

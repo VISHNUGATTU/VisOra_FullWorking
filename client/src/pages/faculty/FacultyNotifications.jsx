@@ -224,7 +224,7 @@ const FacultyNotifications = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50/50 p-6 md:p-10 font-sans text-gray-900">
+    <div className="min-h-screen bg-transparent p-6 md:p-10 font-sans text-gray-900">
       <div className="max-w-6xl mx-auto">
         
         {/* HEADER */}
@@ -475,7 +475,7 @@ const FacultyNotifications = () => {
         {/* CREATE NOTIFICATION MODAL */}
         {showCreateModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-0">
-            <div className="fixed inset-0 bg-gray-900/40 backdrop-blur-sm transition-opacity" onClick={() => setShowCreateModal(false)}></div>
+            <div className="fixed inset-0 bg-[#060C1D]/40 backdrop-blur-sm transition-opacity" onClick={() => setShowCreateModal(false)}></div>
             <div className="relative bg-white rounded-xl shadow-xl max-w-lg w-full transform transition-all p-6 sm:p-8">
               
               <div className="flex justify-between items-center mb-5">
@@ -627,7 +627,7 @@ const FacultyNotifications = () => {
         {/* DELETE CONFIRMATION MODAL */}
         {showDeleteModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div className="fixed inset-0 bg-gray-900/40 backdrop-blur-sm transition-opacity" onClick={() => setShowDeleteModal(false)}></div>
+            <div className="fixed inset-0 bg-[#060C1D]/40 backdrop-blur-sm transition-opacity" onClick={() => setShowDeleteModal(false)}></div>
             <div className="relative bg-white rounded-xl shadow-xl max-w-sm w-full p-6 text-center">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100 mb-4">
                 <AlertTriangle className="h-6 w-6 text-red-600" aria-hidden="true" />

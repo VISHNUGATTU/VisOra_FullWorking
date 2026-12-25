@@ -1,26 +1,29 @@
-import React, { useEffect, useState } from 'react';
-import { 
-  Book, AlertCircle, CheckCircle, Clock, Loader2, Info, 
-  ShieldCheck, Calculator, Target, TrendingUp, Sparkles, ChevronRight 
-} from 'lucide-react';
-import axios from 'axios';
-import { toast } from 'react-hot-toast';
+import React, { useEffect, useState } from "react";
+import {
+  Book,
+  AlertCircle,
+  CheckCircle,
+  ShieldCheck,
+  Calculator,
+} from "lucide-react";
+import axios from "axios";
+import { toast } from "react-hot-toast";
+import { KineticIrisCenterpiece } from "../../components/common/VisOraBrand";
 
 const StudentDashboard = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Target Simulator States
-  const [simSubject, setSimSubject] = useState('OVERALL');
+  const [simSubject, setSimSubject] = useState("OVERALL");
   const [targetGoal, setTargetGoal] = useState(75);
   const [simulateMisses, setSimulateMisses] = useState(0);
 
   useEffect(() => {
     const fetchDashboard = async () => {
       try {
-        const { data } = await axios.get('/api/student/dashboard', { withCredentials: true });
+        const { data } = await axios.get("/api/student/dashboard", { withCredentials: true });
         if (data.success) setData(data);
-      } catch (err) {
+      } catch {
         toast.error("Failed to load dashboard");
       } finally {
         setLoading(false);
@@ -31,51 +34,59 @@ const StudentDashboard = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50/50 text-indigo-600 space-y-4">
-        <Loader2 className="w-8 h-8 animate-spin" />
-        <p className="font-medium text-gray-500">Loading your subjects...</p>
+      <div className="flex min-h-[65vh] flex-col items-center justify-center gap-4">
+        <KineticIrisCenterpiece accent="cobalt" size="sm" />
+        <p className="font-mono text-xs font-bold uppercase tracking-widest text-slate-500">
+          Loading Subject Telemetry...
+        </p>
       </div>
     );
   }
 
   const { profile, overall, subjects } = data;
 
-  // Helper function for 3-tier color system
   const getStatusConfig = (percentage) => {
-    if (percentage >= 75) return { 
-      bar: 'bg-emerald-500', text: 'text-emerald-600', 
-      badgeBg: 'bg-emerald-50', badgeText: 'text-emerald-700', label: 'Safe' 
-    };
-    if (percentage >= 50) return { 
-      bar: 'bg-amber-500', text: 'text-amber-600', 
-      badgeBg: 'bg-amber-50', badgeText: 'text-amber-700', label: 'Warning' 
-    };
-    return { 
-      bar: 'bg-rose-500', text: 'text-rose-600', 
-      badgeBg: 'bg-rose-50', badgeText: 'text-rose-700', label: 'Critical' 
+    if (percentage >= 75)
+      return {
+        bar: "bg-gradient-to-r from-[#0891B2] to-[#10B981]",
+        badgeBg: "border-emerald-200 bg-emerald-50",
+        badgeText: "text-emerald-700",
+        label: "Safe",
+      };
+    if (percentage >= 50)
+      return {
+        bar: "bg-amber-500",
+        badgeBg: "border-amber-200 bg-amber-50",
+        badgeText: "text-amber-700",
+        label: "Warning",
+      };
+    return {
+      bar: "bg-rose-500",
+      badgeBg: "border-rose-200 bg-rose-50",
+      badgeText: "text-rose-700",
+      label: "Critical",
     };
   };
 
-  // --- TARGET SIMULATOR CALCULATIONS ---
-  const activeSubjectData = simSubject === 'OVERALL'
-    ? {
-        name: 'Overall Attendance',
-        totalClasses: overall.totalClasses || 0,
-        presentClasses: overall.presentClasses || 0,
-        percentage: overall.percentage || 0
-      }
-    : subjects.find(s => s.subject === simSubject) || {
-        name: simSubject,
-        totalClasses: 0,
-        presentClasses: 0,
-        percentage: 0
-      };
+  const activeSubjectData =
+    simSubject === "OVERALL"
+      ? {
+          name: "Overall Attendance",
+          totalClasses: overall.totalClasses || 0,
+          presentClasses: overall.presentClasses || 0,
+          percentage: overall.percentage || 0,
+        }
+      : subjects.find((s) => s.subject === simSubject) || {
+          name: simSubject,
+          totalClasses: 0,
+          presentClasses: 0,
+          percentage: 0,
+        };
 
   const currentPresent = activeSubjectData.presentClasses;
   const currentTotal = activeSubjectData.totalClasses;
   const currentPct = currentTotal > 0 ? (currentPresent / currentTotal) * 100 : 100;
 
-  // 1. Classes needed to reach targetGoal (if current < target)
   let classesNeeded = 0;
   if (currentPct < targetGoal) {
     const targetRatio = targetGoal / 100;
@@ -83,44 +94,39 @@ const StudentDashboard = () => {
     if (classesNeeded < 0) classesNeeded = 0;
   }
 
-  // 2. Classes safe to miss before falling below targetGoal (if current >= target)
   let safeToMiss = 0;
   if (currentPct >= targetGoal && currentTotal > 0) {
     const targetRatio = targetGoal / 100;
-    safeToMiss = Math.floor((currentPresent / targetRatio) - currentTotal);
+    safeToMiss = Math.floor(currentPresent / targetRatio - currentTotal);
     if (safeToMiss < 0) safeToMiss = 0;
   }
 
-  // 3. Projected percentage if missing future classes
   const projectedTotal = currentTotal + Number(simulateMisses);
   const projectedPct = projectedTotal > 0 ? (currentPresent / projectedTotal) * 100 : 100;
 
   return (
-    <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-8 bg-gray-50/50 min-h-screen font-sans animate-in fade-in duration-500 pb-16">
-      
-      {/* 1. WELCOME & OVERALL STATS HERO */}
-      <div className="bg-gray-900 rounded-3xl p-6 md:p-10 text-white shadow-lg border border-gray-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-8 relative overflow-hidden">
-        
-        {/* Subtle background decoration */}
-        <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none" />
-
-        <div className="flex items-center gap-5 relative z-10">
-          <div className="h-16 w-16 md:h-20 md:w-20 rounded-2xl bg-white/10 backdrop-blur-sm flex items-center justify-center border border-white/20 text-2xl md:text-3xl font-bold shadow-inner">
+    <div className="mx-auto max-w-7xl space-y-6 animate-fade-in-up pb-12">
+      {/* 1. MIDNIGHT SAPPHIRE PROFILE & OVERALL HERO */}
+      <div className="visora-dark-hero relative flex flex-col items-start justify-between gap-8 overflow-hidden rounded-3xl border border-white/10 p-6 text-white shadow-xl shadow-[#060C1D]/20 md:flex-row md:items-center md:p-8">
+        <div className="relative z-10 flex items-center gap-5">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-cyan-400/25 bg-gradient-to-br from-[#312E81] via-[#2563EB] to-[#06B6D4] font-display text-2xl font-extrabold text-white shadow-lg md:h-20 md:w-20 md:text-3xl">
             {profile.name[0]}
           </div>
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold tracking-tight">{profile.name}</h1>
-            <div className="flex flex-wrap items-center gap-2 mt-1.5 text-gray-400 text-sm font-medium">
-              <span>{profile.rollno}</span>
-              <span className="w-1 h-1 rounded-full bg-gray-600" />
+            <h1 className="font-display text-2xl font-extrabold tracking-tight md:text-3xl">
+              {profile.name}
+            </h1>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-300">
+              <span className="font-mono text-cyan-300">{profile.rollno}</span>
+              <span className="h-1 w-1 rounded-full bg-white/25" />
               <span>{profile.branch}</span>
-              <span className="w-1 h-1 rounded-full bg-gray-600" />
+              <span className="h-1 w-1 rounded-full bg-white/25" />
               <span>Year {profile.year}</span>
               {profile.biometricEnrolled && (
                 <>
-                  <span className="w-1 h-1 rounded-full bg-gray-600" />
-                  <span className="inline-flex items-center gap-1 text-emerald-400 text-xs font-semibold bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-500/30">
-                    <ShieldCheck size={12} /> Neural ID Enrolled
+                  <span className="h-1 w-1 rounded-full bg-white/25" />
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                    <ShieldCheck size={12} /> 512D Neural ID
                   </span>
                 </>
               )}
@@ -128,55 +134,65 @@ const StudentDashboard = () => {
           </div>
         </div>
 
-        <div className="w-full md:w-auto text-left md:text-center bg-white/5 p-5 md:p-6 rounded-2xl backdrop-blur-md border border-white/10 relative z-10 min-w-[240px]">
-          <p className="text-xs uppercase font-semibold tracking-wider text-gray-400 mb-2">Overall Attendance</p>
-          <div className="flex items-baseline gap-2 mb-3">
-            <h2 className="text-4xl font-bold text-white">{overall.percentage.toFixed(1)}%</h2>
+        <div className="relative z-10 w-full min-w-[240px] rounded-2xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-md md:w-auto md:text-center">
+          <p className="mb-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+            Overall Attendance
+          </p>
+          <div className="mb-3 flex items-baseline gap-2 md:justify-center">
+            <h2 className="font-display text-4xl font-extrabold text-white">
+              {overall.percentage.toFixed(1)}%
+            </h2>
           </div>
-          <div className="w-full bg-gray-800 h-2 rounded-full overflow-hidden">
-            <div 
-              className="bg-indigo-500 h-full transition-all duration-1000 ease-out rounded-full" 
-              style={{ width: `${overall.percentage}%` }}
+          <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#2563EB] via-[#06B6D4] to-[#10B981] transition-all duration-1000 ease-out"
+              style={{ width: `${Math.min(100, overall.percentage)}%` }}
             />
           </div>
         </div>
       </div>
 
-      {/* 2. INTERACTIVE TARGET SIMULATOR & WHAT-IF PLANNER */}
-      <div className="bg-white rounded-3xl p-6 md:p-8 border border-gray-200 shadow-sm space-y-6">
+      {/* 2. TARGET SIMULATOR & WHAT-IF PLANNER */}
+      <div className="visora-card space-y-6 p-6 md:p-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
-              <Calculator size={22} />
+            <div className="rounded-xl bg-blue-50 p-2.5 text-[#2563EB]">
+              <Calculator size={21} />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-gray-900">Attendance Target Simulator</h2>
-              <p className="text-xs text-gray-500">Plan future attendance, calculate safe margins to miss, or solve required classes to reach your goal.</p>
+              <h2 className="font-display text-lg font-bold text-[#060C1D]">
+                Attendance Target Simulator
+              </h2>
+              <p className="text-xs text-slate-500">
+                Calculate safe margins to miss or consecutive sessions needed to reach your goal.
+              </p>
             </div>
           </div>
 
-          {/* Subject Selector */}
           <select
             value={simSubject}
             onChange={(e) => {
               setSimSubject(e.target.value);
               setSimulateMisses(0);
             }}
-            className="px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="rounded-xl border border-slate-200 bg-[#F4F7FC] px-3.5 py-2 text-xs font-bold text-[#060C1D] focus:border-[#2563EB] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#2563EB]/12"
           >
             <option value="OVERALL">Overall Aggregate</option>
             {subjects.map((s, idx) => (
-              <option key={idx} value={s.subject}>{s.subject}</option>
+              <option key={idx} value={s.subject}>
+                {s.subject}
+              </option>
             ))}
           </select>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-2">
-          {/* Column 1: Target Goal Setting */}
-          <div className="bg-gray-50/70 p-5 rounded-2xl border border-gray-100 space-y-4">
+        <div className="grid grid-cols-1 gap-5 pt-1 lg:grid-cols-3">
+          <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-[#F4F7FC] p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-gray-500">Target Threshold</span>
-              <span className="text-sm font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-lg border border-indigo-100">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Target Threshold
+              </span>
+              <span className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-0.5 font-mono text-xs font-bold text-[#2563EB]">
                 {targetGoal}%
               </span>
             </div>
@@ -185,11 +201,12 @@ const StudentDashboard = () => {
               {[75, 80, 85, 90].map((goal) => (
                 <button
                   key={goal}
+                  type="button"
                   onClick={() => setTargetGoal(goal)}
-                  className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  className={`flex-1 rounded-xl py-1.5 font-mono text-xs font-bold transition-all ${
                     targetGoal === goal
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-100'
+                      ? "bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#0891B2] text-white shadow-sm"
+                      : "border border-slate-200 bg-white text-slate-600 hover:border-blue-200"
                   }`}
                 >
                   {goal}%
@@ -204,49 +221,60 @@ const StudentDashboard = () => {
               step="1"
               value={targetGoal}
               onChange={(e) => setTargetGoal(Number(e.target.value))}
-              className="w-full accent-indigo-600"
+              className="w-full accent-[#2563EB]"
             />
-            <p className="text-[11px] text-gray-400">Institutional examination cutoff requirement is 75%.</p>
+            <p className="text-[11px] text-slate-500">
+              Institutional examination cutoff requirement is 75%.
+            </p>
           </div>
 
-          {/* Column 2: Required or Safe Calculations */}
-          <div className="bg-gradient-to-br from-indigo-50/50 to-purple-50/30 p-5 rounded-2xl border border-indigo-100/80 flex flex-col justify-between">
+          <div className="flex flex-col justify-between rounded-2xl border border-blue-200/70 bg-gradient-to-br from-blue-50/70 via-cyan-50/40 to-white p-5">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">Goal Analysis</span>
-              <p className="text-xs text-gray-600 mt-1">
-                Currently at <strong className="text-gray-900">{currentPct.toFixed(1)}%</strong> ({currentPresent}/{currentTotal} classes).
+              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
+                Goal Analysis
+              </span>
+              <p className="mt-1 text-xs text-slate-600">
+                Currently at <strong className="text-[#060C1D]">{currentPct.toFixed(1)}%</strong> (
+                {currentPresent}/{currentTotal} classes).
               </p>
             </div>
 
             <div className="my-4">
               {currentPct < targetGoal ? (
                 <div className="space-y-1">
-                  <p className="text-3xl font-extrabold text-rose-600">+{classesNeeded} Classes</p>
-                  <p className="text-xs text-rose-700 font-medium">
-                    Must attend next {classesNeeded} consecutive sessions without missing to reach {targetGoal}%.
+                  <p className="font-display text-3xl font-extrabold text-rose-600">
+                    +{classesNeeded} Classes
+                  </p>
+                  <p className="text-xs font-medium text-rose-700">
+                    Attend the next {classesNeeded} consecutive sessions without missing to reach{" "}
+                    {targetGoal}%.
                   </p>
                 </div>
               ) : (
                 <div className="space-y-1">
-                  <p className="text-3xl font-extrabold text-emerald-600">{safeToMiss} Classes</p>
-                  <p className="text-xs text-emerald-700 font-medium">
-                    Safe buffer: You can miss up to {safeToMiss} session{safeToMiss === 1 ? '' : 's'} and stay above {targetGoal}%.
+                  <p className="font-display text-3xl font-extrabold text-emerald-600">
+                    {safeToMiss} Classes
+                  </p>
+                  <p className="text-xs font-medium text-emerald-700">
+                    Safe buffer: You can miss up to {safeToMiss} session
+                    {safeToMiss === 1 ? "" : "s"} and stay above {targetGoal}%.
                   </p>
                 </div>
               )}
             </div>
 
-            <div className="text-[11px] text-indigo-500 font-medium">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#0891B2]">
               Target benchmark: {targetGoal}% cutoff
             </div>
           </div>
 
-          {/* Column 3: What-If Missing Slider */}
-          <div className="bg-gray-50/70 p-5 rounded-2xl border border-gray-100 space-y-4">
+          <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-[#F4F7FC] p-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-gray-500">What-If Planner</span>
-              <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-100">
-                Miss next {simulateMisses} class{simulateMisses === '1' || simulateMisses === 1 ? '' : 'es'}
+              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                What-If Planner
+              </span>
+              <span className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-0.5 font-mono text-xs font-bold text-rose-600">
+                Miss next {simulateMisses}
               </span>
             </div>
 
@@ -260,81 +288,93 @@ const StudentDashboard = () => {
               className="w-full accent-rose-500"
             />
 
-            <div className="p-3 bg-white rounded-xl border border-gray-200/80 flex items-center justify-between">
-              <span className="text-xs font-medium text-gray-500">Projected %:</span>
-              <span className={`text-lg font-bold ${projectedPct >= 75 ? 'text-emerald-600' : 'text-rose-600'}`}>
+            <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white p-3">
+              <span className="text-xs font-semibold text-slate-500">Projected %:</span>
+              <span
+                className={`font-display text-xl font-extrabold ${
+                  projectedPct >= 75 ? "text-emerald-600" : "text-rose-600"
+                }`}
+              >
                 {projectedPct.toFixed(1)}%
               </span>
             </div>
 
-            <p className="text-[11px] text-gray-400">
+            <p className="text-[11px] text-slate-500">
               {projectedPct >= 75
-                ? '✅ Stays safely above the mandatory 75% threshold.'
-                : '⚠️ Warning: Drops attendance below exam eligibility criteria.'}
+                ? "Stays safely above the mandatory 75% threshold."
+                : "Warning: Drops attendance below exam eligibility criteria."}
             </p>
           </div>
         </div>
       </div>
 
-      {/* 3. SUBJECT-WISE BREAKDOWN HEADER */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-lg font-bold text-gray-900">Subject Breakdown</h3>
-          <p className="text-xs text-gray-500">Course-by-course performance and individual attendance tracking.</p>
-        </div>
+      {/* 3. SUBJECT BREAKDOWN */}
+      <div>
+        <h3 className="font-display text-lg font-bold text-[#060C1D]">Subject Breakdown</h3>
+        <p className="text-xs text-slate-500">
+          Course-by-course performance and verified session tracking.
+        </p>
       </div>
 
-      {/* 4. SUBJECT-WISE GRID */}
-      <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
         {subjects.map((sub, index) => {
           const status = getStatusConfig(sub.percentage);
           const isCritical = sub.percentage < 75;
 
           return (
-            <div key={index} className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md hover:border-gray-300 transition-all flex flex-col h-full group">
-              
-              <div className="flex justify-between items-start mb-4">
-                <div className="p-2.5 bg-gray-50 text-gray-600 rounded-xl group-hover:text-indigo-600 group-hover:bg-indigo-50 transition-colors">
-                  <Book size={20} />
+            <div
+              key={index}
+              className="visora-card group flex h-full flex-col p-6 hover:border-blue-200 hover:shadow-visora-md"
+            >
+              <div className="mb-4 flex items-start justify-between">
+                <div className="rounded-xl bg-[#F4F7FC] p-2.5 text-slate-600 transition-colors group-hover:bg-blue-50 group-hover:text-[#2563EB]">
+                  <Book size={19} />
                 </div>
-                <span className={`text-xs font-semibold px-2.5 py-1 rounded-md uppercase tracking-wide ${status.badgeBg} ${status.badgeText}`}>
+                <span
+                  className={`rounded-lg border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${status.badgeBg} ${status.badgeText}`}
+                >
                   {sub.status || status.label}
                 </span>
               </div>
-              
+
               <div className="flex-grow">
-                <h3 className="font-semibold text-gray-900 text-lg mb-1.5 leading-tight">{sub.subject}</h3>
-                <p className="text-sm text-gray-500 font-medium">
-                  {sub.presentClasses} <span className="text-gray-400 font-normal">/ {sub.totalClasses} classes attended</span>
+                <h3 className="mb-1 font-display text-lg font-bold leading-tight text-[#060C1D]">
+                  {sub.subject}
+                </h3>
+                <p className="text-xs font-semibold text-slate-500">
+                  {sub.presentClasses}{" "}
+                  <span className="font-normal text-slate-400">
+                    / {sub.totalClasses} classes attended
+                  </span>
                 </p>
               </div>
 
               <div className="mt-6 space-y-3">
-                <div className="flex items-end justify-between">
-                   <span className="text-3xl font-bold text-gray-900">{sub.percentage.toFixed(0)}%</span>
-                </div>
-                
-                <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
-                  <div 
-                    className={`h-full rounded-full transition-all duration-1000 ease-out ${status.bar}`} 
-                    style={{ width: `${sub.percentage}%` }}
+                <span className="font-display text-3xl font-extrabold text-[#060C1D]">
+                  {sub.percentage.toFixed(0)}%
+                </span>
+
+                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    className={`h-full rounded-full transition-all duration-1000 ease-out ${status.bar}`}
+                    style={{ width: `${Math.min(100, sub.percentage)}%` }}
                   />
                 </div>
 
-                {/* Conditional Actionable Insight */}
-                <div className="h-6 mt-2">
+                <div className="mt-2 min-h-[24px]">
                   {isCritical ? (
-                    <div className="flex items-center gap-1.5 text-rose-600 text-xs font-medium bg-rose-50/50 p-1.5 rounded-lg w-fit">
-                      <AlertCircle size={14}/> 
-                      <span>Attend <strong>{sub.classesToAttend}</strong> more classes to reach 75%</span>
+                    <div className="inline-flex items-center gap-1.5 rounded-lg bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-600">
+                      <AlertCircle size={13} />
+                      <span>
+                        Attend <strong>{sub.classesToAttend}</strong> more to hit 75%
+                      </span>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-1.5 text-emerald-600 text-xs font-medium">
-                      <CheckCircle size={14}/> On track
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600">
+                      <CheckCircle size={14} /> On track
                     </div>
                   )}
                 </div>
-
               </div>
             </div>
           );

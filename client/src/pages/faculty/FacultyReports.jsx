@@ -373,7 +373,7 @@ const FacultyReports = () => {
       {/* UPLOAD MODAL */}
       {showUploadModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" onClick={() => setShowUploadModal(false)}></div>
+          <div className="absolute inset-0 bg-[#060C1D]/60 backdrop-blur-sm" onClick={() => setShowUploadModal(false)}></div>
           <div className="relative bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 animate-in zoom-in-95 border border-gray-100">
             <div className="flex justify-between items-center mb-6">
               <h3 className="text-xl font-black text-gray-900 uppercase tracking-tighter">Publish Report</h3>
@@ -436,7 +436,7 @@ const FacultyReports = () => {
       {/* DELETE CONFIRMATION */}
       {showDeleteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" onClick={() => setShowDeleteModal(false)}></div>
+          <div className="absolute inset-0 bg-[#060C1D]/60 backdrop-blur-sm" onClick={() => setShowDeleteModal(false)}></div>
           <div className="relative bg-white rounded-2xl shadow-xl max-w-sm w-full p-8 border-t-8 border-red-600">
             <h3 className="text-xl font-black text-gray-900 mb-2 uppercase tracking-tighter">Confirm Deletion</h3>
             <p className="text-gray-500 text-sm mb-8 font-medium">This will remove the document from your shared Academic Reports repository.</p>
@@ -451,7 +451,7 @@ const FacultyReports = () => {
       {/* CSV EXPORT MODAL */}
       {showExportModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" onClick={() => setShowExportModal(false)}></div>
+          <div className="absolute inset-0 bg-[#060C1D]/60 backdrop-blur-sm" onClick={() => setShowExportModal(false)}></div>
           <div className="relative bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 sm:p-8 border border-gray-100 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex justify-between items-center mb-6">
               <div className="flex items-center gap-3">
@@ -529,7 +529,7 @@ const FacultyReports = () => {
 
               {/* Class Analytics Preview Pill */}
               {classAnalyticsPreview && (
-                <div className="p-4 bg-gray-50 rounded-2xl border border-gray-200/80 space-y-2">
+                <div className="p-4 bg-gray-50 rounded-2xl border border-slate-200/80 space-y-2">
                   <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Live Section Snapshot</div>
                   <div className="grid grid-cols-3 gap-2 text-center">
                     <div className="bg-white p-2.5 rounded-xl border border-gray-100 shadow-sm">
