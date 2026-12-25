@@ -1031,7 +1031,7 @@ const MarketingHome = () => {
                   </a>
 
                   <a
-                    href="https://www.linkedin.com/in/GattuVishnuPhani"
+                    href="https://www.linkedin.com/in/vishnu-phani-gattu-0a2881294/"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-[#2563EB]"
