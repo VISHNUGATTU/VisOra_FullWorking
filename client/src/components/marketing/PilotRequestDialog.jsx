@@ -266,7 +266,7 @@ const PilotRequestDialog = ({ open, onClose, presetSeats, presetPlan }) => {
                   autoComplete="organization"
                   value={form.institution}
                   onChange={handleChange}
-                  placeholder="e.g., VNRVJIET / Horizon University"
+                  placeholder="e.g., Boston University"
                   className={`${fieldClass} pl-10`}
                 />
               </div>
