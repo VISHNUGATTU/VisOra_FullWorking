@@ -8,7 +8,7 @@ import {
   AlertCircle,
   Calendar as CalendarIcon,
   ShieldCheck,
-  Sparkles,
+  Aperture,
   FileText,
   TrendingUp,
 } from "lucide-react";
@@ -82,7 +82,7 @@ const StudentHome = () => {
           <div>
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/25 bg-cyan-400/10 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-cyan-300">
-                <Sparkles size={11} />
+                <Aperture size={11} />
                 VisOra Student OS
               </span>
               {data?.biometricEnrolled ? (

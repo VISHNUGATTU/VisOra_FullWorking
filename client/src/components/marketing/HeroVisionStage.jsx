@@ -7,7 +7,7 @@ import {
   ScanFace,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
+  Aperture,
 } from "lucide-react";
 
 const DEMO_SUBJECTS = [
@@ -412,7 +412,7 @@ const HeroVisionStage = () => {
         <div className="mt-4 border-t border-white/10 pt-3.5">
           <div className="mb-2 flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              <Sparkles size={11} className="text-cyan-300" />
+              <Aperture size={11} className="text-cyan-300" />
               Click any subject to run live biometric scan
             </span>
             <span className="inline-flex items-center gap-1 font-mono text-[10px] text-emerald-300">

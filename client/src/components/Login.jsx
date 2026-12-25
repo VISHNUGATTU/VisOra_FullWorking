@@ -20,7 +20,7 @@ import {
   KeyRound,
   Activity,
   CheckCircle2,
-  Sparkles,
+  ScanEye,
 } from "lucide-react";
 import { useAppContext } from "../context/AppContext";
 import { VisOraWordmark, KineticIrisCenterpiece } from "./common/VisOraBrand";
@@ -740,7 +740,7 @@ const Login = () => {
                   transition={{ duration: 0.24 }}
                 >
                   <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-400/10 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-cyan-300">
-                    <Sparkles size={12} />
+                    <ScanEye size={12} />
                     {roleMeta.badge} · READY
                   </div>
 

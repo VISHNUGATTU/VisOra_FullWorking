@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Calendar, Clock, MapPin, Users, CheckCircle, Coffee, ArrowLeft,
-  ChevronRight, Save, Search, Phone, Bot, Sparkles, Send, RefreshCw, ShieldCheck 
+  ChevronRight, Save, Search, Phone, Bot, Cpu, Send, RefreshCw, ShieldCheck 
 } from 'lucide-react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
@@ -520,7 +520,7 @@ const ManualAttendance = () => {
                               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-xs"
                               title={`Verified via ArcFace 512D + rPPG | Dwell: ${tel?.dwellSeconds || 0}s | Heart Rate: ${tel?.heartRate || 74} BPM`}
                             >
-                              <Sparkles size={12} className="text-emerald-500" />
+                              <Cpu size={12} className="text-emerald-500" />
                               AI Verified
                               {tel?.dwellSeconds ? (
                                 <span className="text-[10px] text-emerald-600 font-mono">

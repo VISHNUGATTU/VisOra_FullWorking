@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { NavLink, Link, useLocation } from "react-router-dom";
-import { Menu, X, Bell, ChevronDown, LogOut, Sparkles } from "lucide-react";
+import { Menu, X, Bell, ChevronDown, LogOut, Aperture } from "lucide-react";
 import { VisOraWordmark, KineticIrisCenterpiece } from "../common/VisOraBrand";
 
 const ROLE_THEMES = {
@@ -254,7 +254,7 @@ const PortalShell = ({
               {!sidebarOpen && <span className="h-5 w-px bg-slate-200" />}
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1 rounded-lg bg-[#060C1D]/[0.04] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                  <Sparkles size={11} className="text-[#06B6D4]" />
+                  <Aperture size={11} className="text-[#06B6D4]" />
                   {theme.badge}
                 </span>
                 <span className="text-slate-300">/</span>

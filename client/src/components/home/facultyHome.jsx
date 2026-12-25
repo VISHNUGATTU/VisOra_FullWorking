@@ -13,7 +13,7 @@ import {
   Cpu,
   RefreshCw,
   ArrowUpRight,
-  Sparkles,
+  ScanEye,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAppContext } from "../../context/AppContext";
@@ -170,7 +170,7 @@ const FacultyHome = () => {
         <div className="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
           <div>
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-300">
-              <Sparkles size={12} />
+              <ScanEye size={12} />
               VisOra Faculty HUD · Autonomous Vision Ready
             </div>
             <h1 className="font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">

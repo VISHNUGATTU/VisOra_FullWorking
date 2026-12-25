@@ -17,7 +17,7 @@ import {
   Pause,
   Upload,
   RefreshCw,
-  Sparkles,
+  Radar,
   Layers,
   Save,
   ChevronRight
@@ -901,7 +901,7 @@ const NeuralAttendanceScanner = () => {
       <div className="visora-dark-hero p-4 rounded-2xl border border-indigo-500/30 shadow-xl flex flex-wrap items-center justify-between gap-4 text-xs">
         <div className="flex items-center gap-3">
           <div className="h-9 w-9 rounded-xl bg-indigo-600/30 border border-indigo-400/40 flex items-center justify-center text-indigo-300 font-bold">
-            <Sparkles size={18} />
+            <Radar size={18} />
           </div>
           <div>
             <div className="flex items-center gap-2">

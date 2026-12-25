@@ -23,10 +23,10 @@ import {
   Menu,
   Phone,
   Radar,
+  ScanEye,
   ScanFace,
   Send,
   ShieldCheck,
-  Sparkles,
   Users,
   X,
   Zap,
@@ -36,6 +36,7 @@ import PortalShowcaseTabs from "../components/marketing/PortalShowcaseTabs";
 import PilotRequestDialog from "../components/marketing/PilotRequestDialog";
 import HeroVisionStage from "../components/marketing/HeroVisionStage";
 import HeroTelemetryShowcase from "../components/marketing/HeroTelemetryShowcase";
+import ProductCapabilitiesSection from "../components/marketing/ProductCapabilitiesSection";
 import RolloutStepsSection from "../components/marketing/RolloutStepsSection";
 import { VisOraWordmark } from "../components/common/VisOraBrand";
 
@@ -429,7 +430,7 @@ const MarketingHome = () => {
               {/* LEFT: Executive Business Pitch + CTAs */}
               <div className="animate-fade-in-up text-left">
                 <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-white/95 px-3.5 py-1.5 text-xs font-semibold text-[#2563EB] shadow-visora-sm">
-                  <Sparkles size={13} className="text-[#06B6D4]" />
+                  <ScanEye size={14} className="text-[#06B6D4]" />
                   <span>Enterprise Autonomous Vision · Universities &amp; Campuses</span>
                 </div>
 
@@ -586,235 +587,8 @@ const MarketingHome = () => {
           </div>
         </section>
 
-        {/* PRODUCT LAUNCH BENTO GRID */}
-        <section id="product" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-          <motion.div {...REVEAL} className="mx-auto max-w-2xl text-center">
-            <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1 text-xs font-semibold text-[#2563EB]">
-              <Sparkles size={13} className="text-[#06B6D4]" />
-              Built for Real Classrooms
-            </span>
-            <h2 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-[#060C1D] sm:text-4xl">
-              Everything your institution needs to automate attendance.
-            </h2>
-            <p className="mt-3 text-base leading-7 text-slate-600">
-              Engineered from the ground up to solve distant faces, spoof attempts, proxy buddy
-              rings, and end-of-day administrative bottlenecks.
-            </p>
-          </motion.div>
-
-          <div className="mt-12 grid gap-6 lg:grid-cols-12">
-            {/* Wide Bento Card 1 — SAHI Adaptive Tiling */}
-            <motion.article
-              {...REVEAL}
-              className="visora-card group flex flex-col justify-between p-7 hover:-translate-y-1 hover:border-blue-300/80 hover:shadow-visora-md lg:col-span-7"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50 to-cyan-50 text-[#2563EB] transition-transform duration-300 group-hover:scale-105">
-                    <ScanFace size={23} />
-                  </div>
-                  <span className="rounded-full border border-blue-200/80 bg-blue-50/70 px-3 py-1 font-mono text-[11px] font-bold text-[#2563EB]">
-                    &lt; 1.5 ms FAISS
-                  </span>
-                </div>
-
-                <h3 className="mt-5 font-display text-xl font-bold text-[#060C1D]">
-                  High-Density Crowd Recognition Without Bottlenecks
-                </h3>
-                <p className="mt-2.5 text-sm leading-6 text-slate-600">
-                  No queues at biometric kiosks. VisOra slices 1080p/4K lecture feeds into
-                  overlapping SAHI patches, aligns faces with SCRFD, and matches 512-D ArcFace
-                  embeddings across 6,000+ identities in under 1.5 ms via FAISS.
-                </p>
-
-                {/* Crisp SAHI Tile Micro-Visual */}
-                <div className="mt-5 grid grid-cols-4 gap-2 rounded-2xl border border-slate-200/80 bg-[#060C1D] p-3 text-white">
-                  {["Tile 01 · Row A", "Tile 02 · Row B", "Tile 03 · Row C", "Tile 04 · Back"].map(
-                    (tile, i) => (
-                      <div
-                        key={tile}
-                        className="relative rounded-xl border border-cyan-400/25 bg-white/[0.04] px-2.5 py-2 text-center"
-                      >
-                        <motion.span
-                          animate={{ opacity: [0.35, 1, 0.35] }}
-                          transition={{ duration: 2.6, repeat: Infinity, delay: i * 0.5 }}
-                          className="mx-auto mb-1 block h-1.5 w-1.5 rounded-full bg-cyan-400"
-                        />
-                        <span className="block font-mono text-[9px] font-bold text-cyan-200">
-                          {tile}
-                        </span>
-                      </div>
-                    )
-                  )}
-                </div>
-              </div>
-
-              <div className="mt-5 flex flex-wrap gap-2">
-                {["512D ArcFace", "FAISS IndexFlatIP", "SAHI 4K Tiling", "Kalman + LK Tracking"].map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-lg border border-slate-200 bg-[#F4F7FC] px-2.5 py-1 text-xs font-semibold text-slate-700"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </motion.article>
-
-            {/* Bento Card 2 — Animated Live rPPG Pulse Anti-Spoofing */}
-            <motion.article
-              {...REVEAL}
-              transition={{ duration: 0.48, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-              className="visora-card group flex flex-col justify-between p-7 hover:-translate-y-1 hover:border-emerald-300/80 hover:shadow-visora-md lg:col-span-5"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-700 transition-transform duration-300 group-hover:scale-105">
-                    <ShieldCheck size={23} />
-                  </div>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-mono text-[10px] font-bold text-emerald-700">
-                    <HeartPulse size={12} className="animate-pulse" />
-                    74 BPM · LIVE
-                  </span>
-                </div>
-
-                <h3 className="mt-5 font-display text-xl font-bold text-[#060C1D]">
-                  Capillary Pulse Anti-Spoofing
-                </h3>
-                <p className="mt-2.5 text-sm leading-6 text-slate-600">
-                  Extracts subtle cardiac blood volume pulse signals (CHROM rPPG, SNR &gt; 2.0 dB)
-                  and fuses Dual-Scale MiniFASNet ONNX &amp; Thermal IR—blocking photos, masks, and
-                  screen replays automatically.
-                </p>
-
-                {/* Crisp Live rPPG Waveform Micro-Visual */}
-                <div className="mt-5 rounded-2xl border border-emerald-200/70 bg-[#060C1D] px-4 py-3">
-                  <div className="mb-1.5 flex items-center justify-between font-mono text-[10px] text-emerald-300">
-                    <span>CHROM rPPG SIGNAL</span>
-                    <span>SNR 4.2 dB · GENUINE</span>
-                  </div>
-                  <svg viewBox="0 0 260 40" className="h-9 w-full" fill="none" aria-hidden="true">
-                    <motion.path
-                      d="M 0 22 L 32 22 L 42 22 L 48 9 L 54 34 L 61 14 L 68 22 L 108 22 L 118 22 L 124 8 L 130 34 L 137 14 L 144 22 L 184 22 L 194 22 L 200 9 L 206 34 L 213 14 L 220 22 L 260 22"
-                      stroke="#34D399"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      initial={{ pathLength: 0.25, opacity: 0.7 }}
-                      animate={{ pathLength: [0.25, 1, 1], opacity: [0.7, 1, 0.85] }}
-                      transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
-                    />
-                  </svg>
-                </div>
-              </div>
-
-              <p className="mt-5 text-xs font-semibold text-emerald-700">
-                ✓ Hard thermal veto (31°C – 41.5°C) + Dual-Scale Neural PAD
-              </p>
-            </motion.article>
-
-            {/* Bento Card 3 — Stochastic Anti-Proxy Timeline */}
-            <motion.article
-              {...REVEAL}
-              className="visora-card group flex flex-col justify-between p-7 hover:-translate-y-1 hover:border-cyan-300/80 hover:shadow-visora-md lg:col-span-5"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-cyan-200 bg-cyan-50 text-[#0891B2] transition-transform duration-300 group-hover:scale-105">
-                    <Radar size={23} />
-                  </div>
-                  <span className="rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-1 font-mono text-[10px] font-bold text-[#0891B2]">
-                    15m DWELL LOCK
-                  </span>
-                </div>
-
-                <h3 className="mt-5 font-display text-xl font-bold text-[#060C1D]">
-                  Unpredictable Anti-Proxy Capture
-                </h3>
-                <p className="mt-2.5 text-sm leading-6 text-slate-600">
-                  APScheduler triggers capture at a randomized offset (10–25 min into class) while
-                  doorway reactivation and 15-minute continuous dwell-time separate genuine
-                  latecomers from transient passersby.
-                </p>
-
-                {/* Clean Stochastic Lecture Timeline Bar */}
-                <div className="mt-5 rounded-2xl border border-slate-200/80 bg-[#F4F7FC] p-3.5">
-                  <div className="mb-2 flex items-center justify-between font-mono text-[10px] font-bold text-slate-500">
-                    <span>0m START</span>
-                    <span className="text-[#2563EB]">+14m TRIGGER</span>
-                    <span className="text-emerald-700">15m DWELL ✓</span>
-                  </div>
-                  <div className="relative h-2 w-full overflow-hidden rounded-full bg-slate-200">
-                    <motion.div
-                      initial={{ width: "24%" }}
-                      whileInView={{ width: "78%" }}
-                      viewport={{ once: true }}
-                      transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
-                      className="h-full rounded-full bg-gradient-to-r from-[#312E81] via-[#2563EB] to-[#10B981]"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <p className="mt-5 text-xs font-semibold text-[#0891B2]">
-                ✓ Eliminates early walk-outs &amp; buddy attendance
-              </p>
-            </motion.article>
-
-            {/* Wide Bento Card 4 — Auto-Ticked Rosters & Audit Cards */}
-            <motion.article
-              {...REVEAL}
-              transition={{ duration: 0.48, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-              className="visora-card group flex flex-col justify-between p-7 hover:-translate-y-1 hover:border-indigo-300/80 hover:shadow-visora-md lg:col-span-7"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-indigo-200 bg-indigo-50 text-[#4F46E5] transition-transform duration-300 group-hover:scale-105">
-                    <Bot size={23} />
-                  </div>
-                  <span className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 font-mono text-[10px] font-bold text-[#312E81]">
-                    23:59 AUTO-COMMIT
-                  </span>
-                </div>
-
-                <h3 className="mt-5 font-display text-xl font-bold text-[#060C1D]">
-                  Auto-Ticked Rosters, 23:59 Auto-Commit &amp; Telegram Audit Cards
-                </h3>
-                <p className="mt-2.5 text-sm leading-6 text-slate-600">
-                  Verified tracks buffer in memory during lectures, auto-tick faculty portal
-                  checkboxes with manual override support, auto-commit unfinalized sessions at
-                  23:59, and dispatch SHA-256 signed summary cards to institutional Telegram channels.
-                </p>
-
-                {/* Crisp 3-Node Sync Pipeline */}
-                <div className="mt-5 grid grid-cols-3 gap-2.5 rounded-2xl border border-slate-200/80 bg-[#F4F7FC] p-3">
-                  {[
-                    { k: "01", t: "Memory Buffer", sub: "Zero DB lock" },
-                    { k: "02", t: "Portal Auto-Tick", sub: "1-click override" },
-                    { k: "03", t: "SHA-256 Card", sub: "Live Telegram" },
-                  ].map((node) => (
-                    <div key={node.k} className="rounded-xl border border-slate-200/80 bg-white px-3 py-2.5 shadow-sm">
-                      <span className="font-mono text-[10px] font-bold text-[#2563EB]">{node.k}</span>
-                      <p className="mt-0.5 text-xs font-bold text-[#060C1D]">{node.t}</p>
-                      <p className="text-[11px] text-slate-500">{node.sub}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-5 flex flex-wrap gap-2">
-                {["Zero-Lock Memory Buffer", "Binary Checkbox Sync", "23:59 EOD Worker", "SHA-256 Audit Cards"].map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-lg border border-slate-200 bg-[#F4F7FC] px-2.5 py-1 text-xs font-semibold text-slate-700"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </motion.article>
-          </div>
-        </section>
+        {/* VISUAL PRODUCT CAPABILITIES SHOWCASE */}
+        <ProductCapabilitiesSection />
 
         {/* HOW IT WORKS (CONNECTED 3-STEP ENTERPRISE ROLLOUT) */}
         <RolloutStepsSection />

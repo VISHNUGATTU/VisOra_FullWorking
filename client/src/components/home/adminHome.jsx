@@ -14,7 +14,7 @@ import {
   FileText,
   Radio,
   ArrowUpRight,
-  Sparkles,
+  Aperture,
 } from "lucide-react";
 import { useAppContext } from "../../context/AppContext";
 import { useNavigate } from "react-router-dom";
@@ -116,7 +116,7 @@ const AdminHome = () => {
         <div className="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
           <div>
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-400/10 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-cyan-300">
-              <Sparkles size={12} />
+              <Aperture size={12} />
               VisOra Admin OS · Dual-Key Governance
             </div>
             <h1 className="font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">

@@ -11,7 +11,7 @@ import {
   KeyRound,
   Send,
   ShieldCheck,
-  Sparkles,
+  BarChart3,
   Users,
 } from "lucide-react";
 
@@ -110,7 +110,7 @@ const PORTAL_TABS = [
         detail: "Clear visibility into arrival qualification, late acceptance, and lecture history.",
       },
       {
-        icon: Sparkles,
+        icon: BarChart3,
         title: "Subject Threshold Analytics",
         detail: "Instant breakdown of present/absent ratios across every enrolled course.",
       },

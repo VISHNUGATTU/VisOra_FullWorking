@@ -8,7 +8,7 @@ import {
   ScanFace,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
+  Aperture,
 } from "lucide-react";
 
 const SCENARIOS = [
@@ -154,7 +154,7 @@ const HeroTelemetryShowcase = () => {
         </div>
 
         <span className="hidden items-center gap-1.5 font-mono text-[11px] font-semibold text-slate-500 md:inline-flex">
-          <Sparkles size={13} className="text-[#06B6D4]" />
+          <Aperture size={13} className="text-[#06B6D4]" />
           Click any scenario to inspect real-time verification
         </span>
       </div>

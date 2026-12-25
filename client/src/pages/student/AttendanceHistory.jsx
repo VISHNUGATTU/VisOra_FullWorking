@@ -2,7 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { 
   CalendarIcon, User, AlertCircle, ArrowLeft, Loader2, 
   CheckCircle, ShieldCheck, Search, Filter, MessageSquare, 
-  Send, X, Sparkles, RefreshCw, Cpu
+  Send, X, RefreshCw, Cpu
 } from 'lucide-react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
@@ -403,7 +403,7 @@ const AttendanceHistory = () => {
 
       {/* 6. INSTITUTIONAL AUDIT NOTICE */}
       <div className="bg-indigo-50/70 rounded-2xl p-4 border border-indigo-100 flex gap-3 items-start">
-        <Sparkles className="text-indigo-600 shrink-0 mt-0.5" size={18} />
+        <ShieldCheck className="text-indigo-600 shrink-0 mt-0.5" size={18} />
         <p className="text-xs text-indigo-900 leading-relaxed">
           <span className="font-bold">Neural Verification System:</span> Attended sessions verified via the VisOra Neural Identity Engine (SCRFD RetinaFace + ArcFace 512D) are cryptographically committed to institutional ledger records with tamper-proof signatures.
         </p>
