@@ -18,6 +18,7 @@ import {
   CartesianGrid,
   Cell,
 } from "recharts";
+import { VisOraLoader } from "../../components/common/VisOraBrand";
 
 const CHART_COLORS = [
   "#312E81",
@@ -111,13 +112,7 @@ const FacultyManagement = () => {
 
       {/* DYNAMIC DASHBOARD DATA */}
       {isLoading ? (
-        <div className="flex animate-pulse gap-6">
-          <div className="flex w-1/3 flex-col gap-5">
-            <div className="h-32 w-full rounded-2xl bg-slate-200/70" />
-            <div className="h-32 w-full rounded-2xl bg-slate-200/70" />
-          </div>
-          <div className="h-72 w-2/3 rounded-2xl bg-slate-200/70" />
-        </div>
+        <VisOraLoader label="Loading Faculty Directory..." accent="indigo" compact />
       ) : error ? (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-center text-sm font-semibold text-rose-700">
           {error}

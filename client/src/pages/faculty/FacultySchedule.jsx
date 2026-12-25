@@ -6,6 +6,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext'; 
 import toast from 'react-hot-toast';
+import { VisOraLoader } from '../../components/common/VisOraBrand';
 
 // --- HELPER FUNCTIONS ---
 const getOrdinal = (n) => {
@@ -78,17 +79,7 @@ const FacultySchedule = () => {
   };
 
   if (loading && !scheduleData.Monday.length) {
-    return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-50">
-            <div className="animate-pulse flex flex-col items-center">
-                <div className="h-14 w-14 bg-indigo-100 rounded-2xl mb-4 flex items-center justify-center">
-                   <div className="h-6 w-6 border-4 border-indigo-400 border-t-transparent rounded-full animate-spin"></div>
-                </div>
-                <div className="h-4 w-40 bg-slate-200 rounded-full mb-2"></div>
-                <div className="h-3 w-24 bg-slate-100 rounded-full"></div>
-            </div>
-        </div>
-    );
+    return <VisOraLoader label="Loading Weekly Timetable..." accent="emerald" />;
   }
 
   return (

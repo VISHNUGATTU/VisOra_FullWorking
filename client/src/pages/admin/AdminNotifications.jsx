@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext'; 
 import { toast } from 'react-hot-toast';
+import { VisOraLoader } from '../../components/common/VisOraBrand';
 
 const AdminNotifications = () => {
   const { axios, user: authUser, adminInfo } = useAppContext(); 
@@ -235,10 +236,7 @@ const AdminNotifications = () => {
 
         {/* CONTENT LIST */}
         {loading ? (
-          <div className="text-center py-20">
-            <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-blue-600 border-r-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite]"></div>
-            <p className="mt-4 text-sm text-gray-500 font-medium">Loading notifications...</p>
-          </div>
+          <VisOraLoader label="Loading Notifications..." accent="indigo" compact />
         ) : notifications.length === 0 ? (
           <div className="text-center py-20 bg-white rounded-xl border border-dashed border-gray-300 shadow-sm">
             <Inbox size={48} className="mx-auto text-gray-300 mb-4" />

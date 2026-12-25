@@ -14,6 +14,7 @@ import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 import { useAppContext } from "../../context/AppContext";
 import axios from "axios";
+import { VisOraLoader } from "../../components/common/VisOraBrand";
 
 const FacultyEditProfile = () => {
   const { setFacultyInfo } = useAppContext();
@@ -130,7 +131,9 @@ const FacultyEditProfile = () => {
     }
   };
 
-  if (loading) return <div className="p-10 text-center">Loading Profile...</div>;
+  if (loading) {
+    return <VisOraLoader label="Loading Faculty Profile..." accent="emerald" />;
+  }
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 animate-fade-in-up p-6">

@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Calendar, Clock, MapPin, Phone, Mail, Coffee, Loader2 } from 'lucide-react';
+import { Calendar, Clock, MapPin, Phone, Mail, Coffee } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import { VisOraLoader } from '../../components/common/VisOraBrand';
 
 const StudentSchedule = () => {
   const [schedule, setSchedule] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [activeDay, setActiveDay] = useState(new Date().toLocaleDateString('en-US', { weekday: 'long' }));
+  const todayName = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+  const [activeDay, setActiveDay] = useState(todayName === "Sunday" ? "Monday" : todayName);
   
   const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   
@@ -46,7 +48,6 @@ const StudentSchedule = () => {
         const { data } = await axios.get('/api/student/full-schedule', { withCredentials: true });
         if (data.success) {
           setSchedule(data.schedule);
-          if (activeDay === "Sunday") setActiveDay("Monday");
         }
       } catch (err) {
         toast.error("Failed to fetch detailed timetable");
@@ -55,15 +56,10 @@ const StudentSchedule = () => {
       }
     };
     fetchSchedule();
-  }, [activeDay]);
+  }, []);
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-transparent text-indigo-600 space-y-4">
-        <Loader2 className="w-8 h-8 animate-spin" />
-        <p className="font-medium text-gray-500">Syncing your timetable...</p>
-      </div>
-    );
+    return <VisOraLoader label="Syncing Weekly Timetable..." accent="cobalt" />;
   }
 
   const currentDayClasses = schedule?.[activeDay] || [];

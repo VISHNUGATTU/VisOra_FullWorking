@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { useAppContext } from '../../context/AppContext';
+import { VisOraLoader } from '../../components/common/VisOraBrand';
 
 // --- SUB-COMPONENT: AVATAR ---
 const StudentAvatar = ({ name, src }) => {
@@ -296,12 +297,7 @@ const ManualAttendance = () => {
   );
 
   if (loading && !selectedClass && todayClasses.length === 0) {
-    return (
-        <div className="flex justify-center items-center h-screen text-indigo-600">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mr-2"></div>
-            Loading schedule...
-        </div>
-    );
+    return <VisOraLoader label="Loading Today's Schedule..." accent="emerald" />;
   }
 
   return (
@@ -480,9 +476,7 @@ const ManualAttendance = () => {
 
           <div className="flex-1 overflow-y-auto">
             {loading ? (
-              <div className="flex flex-col items-center justify-center h-full text-gray-400">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mb-2"></div>Loading students...
-              </div>
+              <VisOraLoader label="Loading Class Roster..." accent="emerald" compact className="h-full" />
             ) : filteredStudents.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-gray-400"><Users size={48} className="mb-2 opacity-20" />No students found.</div>
             ) : (

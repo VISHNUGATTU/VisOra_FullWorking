@@ -21,6 +21,7 @@ import {
   CartesianGrid,
   Legend,
 } from "recharts";
+import { VisOraLoader } from "../../components/common/VisOraBrand";
 
 const StudentManagement = () => {
   const navigate = useNavigate();
@@ -172,14 +173,7 @@ const StudentManagement = () => {
 
       {/* DASHBOARD DATA */}
       {isLoading ? (
-        <div className="flex animate-pulse gap-6">
-          <div className="flex w-1/3 flex-col gap-4">
-            <div className="h-24 w-full rounded-2xl bg-slate-200/70" />
-            <div className="h-24 w-full rounded-2xl bg-slate-200/70" />
-            <div className="h-24 w-full rounded-2xl bg-slate-200/70" />
-          </div>
-          <div className="h-80 w-2/3 rounded-2xl bg-slate-200/70" />
-        </div>
+        <VisOraLoader label="Loading Student Directory..." accent="indigo" compact />
       ) : error ? (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-center text-sm font-semibold text-rose-700">
           {error}

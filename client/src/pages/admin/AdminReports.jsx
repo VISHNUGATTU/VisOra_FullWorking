@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { toast } from 'react-hot-toast';
+import { VisOraLoader } from '../../components/common/VisOraBrand';
 
 const AdminReports = () => {
   // Make sure your user object contains _id, role, and name
@@ -263,7 +264,7 @@ const fetchReports = async () => {
 
       {/* CONTENT */}
       {loading ? (
-        <div className="text-center py-20 text-gray-500 animate-pulse">Loading...</div>
+        <VisOraLoader label="Loading Reports Repository..." accent="indigo" compact />
       ) : reports.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-xl border border-dashed border-gray-300">
           <FileSpreadsheet size={48} className="mx-auto text-gray-300 mb-4" />

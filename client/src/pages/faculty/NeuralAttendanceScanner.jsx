@@ -22,6 +22,7 @@ import {
   Save,
   ChevronRight
 } from "lucide-react";
+import { VisOraLoader } from "../../components/common/VisOraBrand";
 
 const NEURAL_ENGINE_URL =
   import.meta.env.VITE_NEURAL_ENGINE_URL ||
@@ -797,6 +798,10 @@ const NeuralAttendanceScanner = () => {
   const verifiedArray = Array.from(verifiedStudents.values());
   const totalEnrolled = classStudents.length || 0;
   const verifiedPercentage = totalEnrolled > 0 ? Math.round((verifiedArray.length / totalEnrolled) * 100) : 0;
+
+  if (loadingSchedule && classes.length === 0) {
+    return <VisOraLoader label="Initializing Neural Auditor..." accent="emerald" />;
+  }
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-8">

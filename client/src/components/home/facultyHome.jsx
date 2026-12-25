@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAppContext } from "../../context/AppContext";
+import { VisOraLoader } from "../common/VisOraBrand";
 
 const getGreeting = () => {
   const hour = new Date().getHours();
@@ -162,6 +163,10 @@ const FacultyHome = () => {
 
     fetchData();
   }, [axios]);
+
+  if (loading) {
+    return <VisOraLoader label="Loading Faculty HUD Workspace..." accent="emerald" />;
+  }
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 animate-fade-in-up pb-8">

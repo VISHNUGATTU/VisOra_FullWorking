@@ -5,6 +5,7 @@ import {
   Trash2, RefreshCw, AlertTriangle, CheckCircle, 
   XCircle, X, Cpu, Download, Search, Filter 
 } from 'lucide-react';
+import { VisOraLoader } from '../../components/common/VisOraBrand';
 
 const AdminLogs = () => {
   const { axios } = useAppContext();
@@ -268,7 +269,7 @@ const AdminLogs = () => {
 
       {/* TABLE CONTENT */}
       {loading ? (
-        <div className="flex justify-center items-center h-64 text-gray-500 animate-pulse">Loading logs...</div>
+        <VisOraLoader label="Loading Audit Logs..." accent="indigo" compact />
       ) : error ? (
         <div className="text-center py-10 text-red-500 bg-red-50 rounded-lg border border-red-200">{error}</div>
       ) : logs.length === 0 ? (

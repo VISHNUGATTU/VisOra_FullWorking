@@ -13,6 +13,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useAppContext } from "../../context/AppContext";
+import { VisOraLoader } from "../../components/common/VisOraBrand";
 
 const EditProfile = () => {
   const { axios, setAdminInfo } = useAppContext();
@@ -99,12 +100,7 @@ const EditProfile = () => {
     )}&background=e2e8f0&color=475569&size=128`;
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50">
-        <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-indigo-600 border-r-transparent"></div>
-        <p className="mt-4 text-sm font-medium text-slate-500 tracking-wide">Fetching credentials...</p>
-      </div>
-    );
+    return <VisOraLoader label="Fetching Admin Credentials..." accent="indigo" />;
   }
 
   const canSave = editName || editMail || editPhone || file;

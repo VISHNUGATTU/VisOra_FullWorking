@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useAppContext } from "../../context/AppContext";
 import { useNavigate } from "react-router-dom";
+import { VisOraLoader } from "../common/VisOraBrand";
 
 const STAT_THEMES = {
   indigo: {
@@ -43,6 +44,7 @@ const STAT_THEMES = {
 const AdminHome = () => {
   const { axios, adminInfo } = useAppContext();
   const [loading, setLoading] = useState(true);
+  const [initialLoaded, setInitialLoaded] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(new Date());
   const navigate = useNavigate();
 
@@ -100,6 +102,7 @@ const AdminHome = () => {
       setSystemHealth((prev) => ({ ...prev, database: "disconnected", latency: 0 }));
     } finally {
       setLoading(false);
+      setInitialLoaded(true);
     }
   };
 
@@ -108,6 +111,10 @@ const AdminHome = () => {
     const interval = setInterval(fetchDashboardData, 60000);
     return () => clearInterval(interval);
   }, []);
+
+  if (loading && !initialLoaded) {
+    return <VisOraLoader label="Loading Command Center Telemetry..." accent="indigo" />;
+  }
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 animate-fade-in-up pb-8">

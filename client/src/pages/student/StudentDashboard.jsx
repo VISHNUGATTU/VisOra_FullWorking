@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import axios from "axios";
 import { toast } from "react-hot-toast";
-import { KineticIrisCenterpiece } from "../../components/common/VisOraBrand";
+import { VisOraLoader } from "../../components/common/VisOraBrand";
 
 const StudentDashboard = () => {
   const [data, setData] = useState(null);
@@ -33,14 +33,7 @@ const StudentDashboard = () => {
   }, []);
 
   if (loading) {
-    return (
-      <div className="flex min-h-[65vh] flex-col items-center justify-center gap-4">
-        <KineticIrisCenterpiece accent="cobalt" size="sm" />
-        <p className="font-mono text-xs font-bold uppercase tracking-widest text-slate-500">
-          Loading Subject Telemetry...
-        </p>
-      </div>
-    );
+    return <VisOraLoader label="Loading Subject Telemetry..." accent="cobalt" />;
   }
 
   const { profile, overall, subjects } = data;

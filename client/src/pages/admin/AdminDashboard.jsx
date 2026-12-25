@@ -21,6 +21,7 @@ import {
   CartesianGrid,
   Legend,
 } from "recharts";
+import { VisOraLoader } from "../../components/common/VisOraBrand";
 
 // Harmonized Kinetic Iris Aura Chart Palette
 const COLORS = {
@@ -57,20 +58,7 @@ const AdminDashboard = () => {
   }, []);
 
   if (isLoading) {
-    return (
-      <div className="mx-auto max-w-7xl animate-pulse space-y-6 pb-8">
-        <div className="h-28 w-full rounded-3xl bg-slate-200/70" />
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-28 w-full rounded-2xl bg-slate-200/70" />
-          ))}
-        </div>
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="h-80 w-full rounded-2xl bg-slate-200/70" />
-          <div className="h-80 w-full rounded-2xl bg-slate-200/70" />
-        </div>
-      </div>
-    );
+    return <VisOraLoader label="Loading Institutional Analytics..." accent="indigo" />;
   }
 
   if (error) {

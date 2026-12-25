@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { toast } from 'react-hot-toast';
+import { VisOraLoader } from '../../components/common/VisOraBrand';
 
 const FacultyReports = () => {
   const { axios, user: authUser, facultyInfo } = useAppContext();
@@ -326,7 +327,7 @@ const FacultyReports = () => {
 
       {/* CONTENT */}
       {loading ? (
-        <div className="text-center py-20 text-gray-400 font-bold animate-pulse uppercase tracking-widest">Loading Repository...</div>
+        <VisOraLoader label="Loading Academic Reports..." accent="emerald" compact />
       ) : filteredReports.length === 0 ? (
         <div className="text-center py-24 bg-white rounded-3xl border-2 border-dashed border-gray-200">
           <UploadCloud size={64} className="mx-auto text-gray-200 mb-4" />

@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAppContext } from '../../context/AppContext';
+import { VisOraLoader } from '../../components/common/VisOraBrand';
 
 const StudentSettings = () => {
   const { axios, setStudentInfo, logout } = useAppContext();
@@ -97,12 +98,7 @@ const StudentSettings = () => {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-transparent text-indigo-600 space-y-4">
-        <Loader2 className="w-8 h-8 animate-spin" />
-        <p className="font-medium text-gray-500">Loading your preferences...</p>
-      </div>
-    );
+    return <VisOraLoader label="Loading Account Settings..." accent="cobalt" />;
   }
 
   const tabs = [

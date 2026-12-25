@@ -10,6 +10,7 @@ import {
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 import { useAppContext } from "../../context/AppContext";
+import { VisOraLoader } from "../../components/common/VisOraBrand";
 
 const AdminProfile = () => {
   const { axios, setAdminInfo } = useAppContext();
@@ -55,12 +56,7 @@ const AdminProfile = () => {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-transparent">
-        <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-blue-600 border-r-transparent align-[-0.125em]"></div>
-        <p className="mt-4 text-sm font-medium text-gray-500">Loading profile data...</p>
-      </div>
-    );
+    return <VisOraLoader label="Loading Admin Profile..." accent="indigo" />;
   }
 
   return (

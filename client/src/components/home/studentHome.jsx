@@ -15,7 +15,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useAppContext } from "../../context/AppContext";
-import { KineticIrisCenterpiece } from "../common/VisOraBrand";
+import { VisOraLoader } from "../common/VisOraBrand";
 
 const StudentHome = () => {
   const navigate = useNavigate();
@@ -42,14 +42,7 @@ const StudentHome = () => {
   }, []);
 
   if (loading) {
-    return (
-      <div className="flex min-h-[65vh] flex-col items-center justify-center gap-4">
-        <KineticIrisCenterpiece accent="cobalt" size="sm" />
-        <p className="font-mono text-xs font-bold uppercase tracking-widest text-slate-500">
-          Loading Student Identity Workspace...
-        </p>
-      </div>
-    );
+    return <VisOraLoader label="Loading Student Identity Workspace..." accent="cobalt" />;
   }
 
   const percentage = data?.overallPercentage || 0;

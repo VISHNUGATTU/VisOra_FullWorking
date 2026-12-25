@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Trash2, RefreshCw, AlertTriangle, CheckCircle, XCircle, X, Clock, User, Cpu } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
 import { toast } from 'react-hot-toast';
+import { VisOraLoader } from '../../components/common/VisOraBrand';
 
 const FacultyLogs = () => {
   const { axios } = useAppContext();
@@ -113,9 +114,7 @@ const FacultyLogs = () => {
 
       {/* TABLE CONTENT */}
       {loading ? (
-        <div className="flex flex-col justify-center items-center h-64 text-gray-400 font-bold tracking-widest animate-pulse">
-           SYNCING ACTIVITY LOGS...
-        </div>
+        <VisOraLoader label="Syncing Activity Logs..." accent="emerald" compact />
       ) : error ? (
         <div className="text-center py-10 text-red-500 bg-red-50 rounded-xl border border-red-100 font-medium">{error}</div>
       ) : logs.length === 0 ? (

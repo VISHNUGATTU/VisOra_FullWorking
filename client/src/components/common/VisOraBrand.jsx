@@ -146,4 +146,26 @@ export const KineticIrisCenterpiece = ({ accent = "cobalt", size = "md" }) => {
   );
 };
 
+/**
+ * Unified Kinetic Iris Aura Logo Loading Screen.
+ * Mirrors the exact Student Attendance Stats loader across Admin, Faculty, and Student portals.
+ */
+export const VisOraLoader = ({
+  label = "Loading VisOra Workspace...",
+  accent = "cobalt",
+  compact = false,
+  className = "",
+}) => (
+  <div
+    className={`flex flex-col items-center justify-center gap-4 ${
+      compact ? "py-14" : "min-h-[65vh]"
+    } ${className}`}
+  >
+    <KineticIrisCenterpiece accent={accent} size="sm" />
+    <p className="font-mono text-xs font-bold uppercase tracking-widest text-slate-500">
+      {label}
+    </p>
+  </div>
+);
+
 export default VisOraLogo;

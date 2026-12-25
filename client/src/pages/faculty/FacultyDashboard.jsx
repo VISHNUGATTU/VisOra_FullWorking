@@ -13,6 +13,7 @@ import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from "recha
 import axios from "axios";
 import { toast } from "react-hot-toast";
 import { useAppContext } from "../../context/AppContext";
+import { VisOraLoader } from "../../components/common/VisOraBrand";
 
 const FacultyDashboard = () => {
   useAppContext();
@@ -247,7 +248,9 @@ const FacultyDashboard = () => {
       </div>
 
       {/* RESULTS AREA */}
-      {data ? (
+      {loading ? (
+        <VisOraLoader label="Generating Subject Analytics..." accent="emerald" compact />
+      ) : data ? (
         <div className="space-y-6 animate-fade-in-up">
           <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
             <div className="visora-card flex items-center gap-4 p-6">
