@@ -81,14 +81,26 @@ def _graceful_cleanup():
         pass
 
 
-def _attach_visora_routes(target_app):
-    """Prepend all compiled VisOra HTTP + WebSocket routes directly ahead of Gradio's routes."""
-    visora_routes = [
-        r for r in visora_app.router.routes
-        if getattr(r, "path", "").startswith(("/api/v1", "/health", "/ready"))
-    ]
-    target_app.router.routes[:0] = visora_routes
-    print(f"[+] Attached {len(visora_routes)} VisOra FastAPI/WebSocket routes to Gradio server.", flush=True)
+def _attach_visora_routes(target_app, port: int):
+    """Register all VisOra HTTP + WebSocket routes and prepend them ahead of Gradio's catch-all routes."""
+    before_count = len(target_app.router.routes)
+    target_app.include_router(api_router)
+    target_app.add_api_route("/health", root_health, methods=["GET"])
+    target_app.add_api_route("/ready", readiness_probe, methods=["GET"])
+    added_routes = target_app.router.routes[before_count:]
+    target_app.router.routes[:] = added_routes + target_app.router.routes[:before_count]
+    print(
+        f"[+] Attached {len(added_routes)} route entries "
+        f"(api_router has {len(api_router.routes)} endpoints) to Gradio server.",
+        flush=True,
+    )
+    # Self-verify live /api/v1/health route immediately
+    try:
+        import urllib.request
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/v1/health", timeout=5) as resp:
+            print(f"[+] Live self-check GET /api/v1/health -> HTTP {resp.status}", flush=True)
+    except Exception as probe_err:
+        print(f"[!] Live self-check GET /api/v1/health warning: {probe_err}", flush=True)
 
 
 def _build_gradio_blocks():
@@ -125,6 +137,7 @@ def main():
     port = int(os.getenv("GRADIO_SERVER_PORT") or os.getenv("PORT") or "7860")
     print(
         f"[*] Booting VisOra on port={port} (SPACE_ID={os.getenv('SPACE_ID', 'local')}, "
+        f"SPACES_ZERO_GPU={os.getenv('SPACES_ZERO_GPU', 'false')}, "
         f"GRADIO_SSR_MODE={os.getenv('GRADIO_SSR_MODE')})",
         flush=True,
     )
@@ -168,7 +181,7 @@ def main():
         if gradio_app is None or not hasattr(gradio_app, "router"):
             raise RuntimeError(f"Gradio launched without exposing FastAPI app instance (got {type(gradio_app)}).")
 
-        _attach_visora_routes(gradio_app)
+        _attach_visora_routes(gradio_app, port)
         print(f"[+] VisOra Neural Identity Engine live inside Gradio on http://0.0.0.0:{port}", flush=True)
         demo.block_thread()
     else:
