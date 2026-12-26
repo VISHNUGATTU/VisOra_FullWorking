@@ -1,25 +1,40 @@
 """
-VisOra Neural Identity Engine v3.5 — Free Hugging Face Spaces (Gradio 6 SDK) Entrypoint.
-Boots via native Gradio `demo.launch(ssr_mode=False, prevent_thread_lock=True)` so
-Hugging Face's managed `sdk: gradio` runtime (2 vCPU, 16 GB RAM, $0/month) stays
-100% healthy with zero Node SSR port conflicts, while attaching every VisOra FastAPI
-HTTP & WebSocket route directly onto Gradio's underlying FastAPI `App` ahead of
-Gradio's catch-all routes:
-  - GET  /                   (Gradio live status dashboard)
-  - GET  /health             (VisOra health probe)
-  - GET  /ready              (VisOra readiness probe)
-  - GET  /api/v1/health      (VisOra engine & FAISS telemetry)
-  - POST /api/v1/enroll, /api/v1/enroll/batch, /api/v1/enroll/vectors
-  - POST /api/v1/audit/session/create, /api/v1/audit/frame, /api/v1/audit/tiled
-  - WS   /api/v1/ws/audit/{session_id}
+VisOra Neural Identity Engine v3.5 — Free Hugging Face Spaces (Gradio 6 + ZeroGPU) Entrypoint.
+Runs cleanly on Hugging Face's FREE ZeroGPU & CPU Gradio Spaces ($0/month):
+  - Imports `spaces` first and registers a real top-level `@spaces.GPU` biometric audit function
+    bound to the Gradio Blocks UI (required by Hugging Face ZeroGPU startup validation).
+  - Boots natively via `demo.launch(ssr_mode=False, prevent_thread_lock=True)` so Gradio 6's
+    Node SSR worker never collides with port 7860.
+  - Injects all VisOra FastAPI HTTP & WebSocket endpoints directly ahead of Gradio's routes:
+      GET  /                   (Gradio live telemetry + Neural Face Audit UI)
+      GET  /health             (VisOra health probe)
+      GET  /ready              (VisOra readiness probe)
+      GET  /api/v1/health      (VisOra engine & FAISS telemetry)
+      POST /api/v1/enroll, /api/v1/enroll/batch, /api/v1/enroll/vectors
+      POST /api/v1/audit/session/create, /api/v1/audit/frame, /api/v1/audit/tiled
+      WS   /api/v1/ws/audit/{session_id}
 """
 
 import atexit
 import gc
+import inspect
 import os
 import signal
 import sys
 from pathlib import Path
+
+# MUST be the first non-stdlib import so Hugging Face ZeroGPU initializes cleanly
+try:
+    import spaces
+except Exception:
+    class _LocalSpacesShim:
+        @staticmethod
+        def GPU(*dargs, **dkwargs):
+            if len(dargs) == 1 and callable(dargs[0]) and not dkwargs:
+                return dargs[0]
+            return lambda fn: fn
+
+    spaces = _LocalSpacesShim()
 
 ROOT_DIR = Path(__file__).resolve().parent
 if ROOT_DIR.name == "engine":
@@ -38,6 +53,7 @@ from engine.scripts.prepare_models import prepare
 prepare(os.getenv("VISORA_MODEL_NAME", "buffalo_s"))
 
 # 2. Initialize VisOra Neural Pipeline, FAISS store, PAD & FastAPI router
+import cv2
 import numpy as np
 from engine.core.config import config
 from engine.core.pipeline import pipeline
@@ -48,6 +64,49 @@ from engine.core.camera_worker import camera_manager
 from engine.core.liveness import passive_pad_analyzer
 from engine.api.routes import router as api_router
 from engine.main import app as visora_app, root_health, readiness_probe
+
+
+def _get_live_status():
+    stats = vector_store.get_stats()
+    return {
+        "engine": config.APP_NAME,
+        "version": config.VERSION,
+        "patent": config.PATENT_REF,
+        "model": config.MODEL_NAME,
+        "providers": config.EXECUTION_PROVIDERS,
+        "enrolled_vectors": stats["total_enrolled"],
+        "unique_students": stats["unique_students"],
+        "status": "ONLINE",
+    }
+
+
+@spaces.GPU(duration=30)
+def audit_classroom_image(image):
+    """Top-level @spaces.GPU biometric audit function for the Gradio Space inspector."""
+    if image is None:
+        return {"success": False, "message": "Upload a photo to run SCRFD + ArcFace 512D + MiniFASNet audit."}
+    bgr = cv2.cvtColor(np.asarray(image, dtype=np.uint8), cv2.COLOR_RGB2BGR)
+    faces = pipeline.process_image(bgr, compute_quality=True)
+    results = []
+    for idx, face in enumerate(faces):
+        match = vector_store.search_face(face["embedding"])
+        pad = passive_pad_analyzer.analyze(bgr, face["bbox"])
+        results.append({
+            "face_index": idx + 1,
+            "det_score": round(float(face["det_score"]), 4),
+            "identified": bool(match.get("identified", False)),
+            "name": match.get("name"),
+            "rollno": match.get("rollno"),
+            "similarity": round(float(match.get("similarity", 0.0)), 4),
+            "is_genuine": bool(pad.get("is_genuine", True)),
+            "pad_score": round(float(pad.get("pad_score", 0.85)), 4),
+        })
+    return {
+        "success": True,
+        "faces_detected": len(results),
+        "model": config.MODEL_NAME,
+        "results": results,
+    }
 
 
 def _warmup_models():
@@ -94,7 +153,6 @@ def _attach_visora_routes(target_app, port: int):
         f"(api_router has {len(api_router.routes)} endpoints) to Gradio server.",
         flush=True,
     )
-    # Self-verify live /api/v1/health route immediately
     try:
         import urllib.request
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/v1/health", timeout=5) as resp:
@@ -106,30 +164,30 @@ def _attach_visora_routes(target_app, port: int):
 def _build_gradio_blocks():
     import gradio as gr
 
-    def _get_live_status():
-        stats = vector_store.get_stats()
-        return {
-            "engine": config.APP_NAME,
-            "version": config.VERSION,
-            "patent": config.PATENT_REF,
-            "model": config.MODEL_NAME,
-            "providers": config.EXECUTION_PROVIDERS,
-            "enrolled_vectors": stats["total_enrolled"],
-            "unique_students": stats["unique_students"],
-            "status": "ONLINE",
-        }
-
-    with gr.Blocks() as demo:
+    with gr.Blocks() as blocks:
         gr.Markdown(
             "# VisOra Neural Identity Engine v3.5\n"
             "**Status:** Online (Direct-ONNX SCRFD + ArcFace 512D + Dual-Scale MiniFASNet + FAISS)\n\n"
             "- Health Probe: `/health` and `/api/v1/health`\n"
             "- Biometric API: `/api/v1/*`"
         )
-        telemetry = gr.JSON(label="Live Engine Telemetry", value=_get_live_status)
-        gr.Button("Refresh Telemetry").click(fn=_get_live_status, outputs=telemetry)
+        with gr.Tab("Live Telemetry"):
+            telemetry = gr.JSON(label="Engine Telemetry", value=_get_live_status)
+            gr.Button("Refresh Telemetry").click(fn=_get_live_status, outputs=telemetry)
+        with gr.Tab("Neural Face Audit"):
+            img_in = gr.Image(type="numpy", label="Upload Face / Classroom Photo")
+            audit_out = gr.JSON(label="512D FAISS + MiniFASNet Audit Result")
+            gr.Button("Run Neural Audit").click(fn=audit_classroom_image, inputs=img_in, outputs=audit_out)
 
-    return demo
+    return blocks
+
+
+# Expose module-level `demo` so Gradio & Hugging Face ZeroGPU detect it cleanly
+try:
+    import gradio as _gr_check  # noqa: F401
+    demo = _build_gradio_blocks()
+except ImportError:
+    demo = None
 
 
 def main():
@@ -142,15 +200,8 @@ def main():
         flush=True,
     )
 
-    try:
-        import gradio as gr  # noqa: F401
-        use_gradio = True
-    except ImportError:
-        use_gradio = False
-
-    if use_gradio:
+    if demo is not None:
         _warmup_models()
-        demo = _build_gradio_blocks()
 
         def _handle_sigterm(signum, frame):
             print(f"[*] Received signal {signum}; shutting down VisOra cleanly...", flush=True)
@@ -165,9 +216,7 @@ def main():
             "prevent_thread_lock": True,
             "share": False,
         }
-        # Disable Gradio 5/6 Node SSR mode cleanly if supported by installed Gradio version
         try:
-            import inspect
             sig = inspect.signature(demo.launch)
             if "ssr_mode" in sig.parameters:
                 launch_kwargs["ssr_mode"] = False
