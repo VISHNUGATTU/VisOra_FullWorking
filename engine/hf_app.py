@@ -82,13 +82,12 @@ def _graceful_cleanup():
 
 
 def _attach_visora_routes(target_app):
-    """Prepend all VisOra HTTP + WebSocket routes ahead of Gradio's catch-all routes."""
-    before_count = len(target_app.router.routes)
-    target_app.include_router(api_router)
-    target_app.add_api_route("/health", root_health, methods=["GET"])
-    target_app.add_api_route("/ready", readiness_probe, methods=["GET"])
-    visora_routes = target_app.router.routes[before_count:]
-    target_app.router.routes[:] = visora_routes + target_app.router.routes[:before_count]
+    """Prepend all compiled VisOra HTTP + WebSocket routes directly ahead of Gradio's routes."""
+    visora_routes = [
+        r for r in visora_app.router.routes
+        if getattr(r, "path", "").startswith(("/api/v1", "/health", "/ready"))
+    ]
+    target_app.router.routes[:0] = visora_routes
     print(f"[+] Attached {len(visora_routes)} VisOra FastAPI/WebSocket routes to Gradio server.", flush=True)
 
 
