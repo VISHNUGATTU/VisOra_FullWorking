@@ -16,8 +16,27 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env", override=False)
 
-DATA_DIR = BASE_DIR / "data"
-MODELS_DIR = BASE_DIR / "models"
+
+def _resolve_writable_dir(preferred: Path, fallback_name: str) -> Path:
+    """Uses preferred dir when writable, falling back cleanly to /tmp on read-only cloud containers."""
+    try:
+        preferred.mkdir(parents=True, exist_ok=True)
+        probe = preferred / ".write_probe"
+        probe.touch(exist_ok=True)
+        probe.unlink(missing_ok=True)
+        return preferred
+    except OSError:
+        alt = Path("/tmp") / "visora_engine" / fallback_name
+        alt.mkdir(parents=True, exist_ok=True)
+        return alt
+
+
+DATA_DIR = _resolve_writable_dir(
+    Path(os.getenv("VISORA_DATA_DIR", str(BASE_DIR / "data"))), "data"
+)
+MODELS_DIR = _resolve_writable_dir(
+    Path(os.getenv("VISORA_MODELS_DIR", str(BASE_DIR / "models"))), "models"
+)
 INDEX_DIR = DATA_DIR / "index"
 CACHE_DIR = DATA_DIR / "cache"
 SESSIONS_DIR = DATA_DIR / "sessions"
