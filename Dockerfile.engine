@@ -20,15 +20,20 @@ COPY engine/ ./engine
 ARG VISORA_MODEL_NAME=buffalo_s
 ENV PYTHONUNBUFFERED=1
 ENV VISORA_ENGINE_HOST=0.0.0.0
-ENV VISORA_ENGINE_PORT=8000
+ENV PORT=7860
+ENV VISORA_ENGINE_PORT=7860
 ENV VISORA_MODEL_NAME=${VISORA_MODEL_NAME}
 
 # Pre-verify / download configured ONNX model pack at build time for instant cold starts
 RUN python engine/scripts/prepare_models.py ${VISORA_MODEL_NAME}
 
-EXPOSE 8000
+# Ensure non-root containers (e.g. Hugging Face Spaces uid=1000) can write FAISS index, cache & session files
+RUN mkdir -p /app/engine/data/index /app/engine/data/cache /app/engine/data/sessions /app/engine/models && \
+    chmod -R 777 /app/engine/data /app/engine/models
+
+EXPOSE 7860
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
-  CMD curl -f http://localhost:8000/health || exit 1
+  CMD curl -f http://localhost:${PORT:-7860}/health || exit 1
 
 CMD ["python", "engine/main.py"]

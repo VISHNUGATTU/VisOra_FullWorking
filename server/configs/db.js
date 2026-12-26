@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-let isConnecting = false;
+let connectPromise = null;
 
 export const isDBConnected = () => {
   return mongoose.connection.readyState === 1;
@@ -11,9 +11,9 @@ export const getDBState = () => {
   return states[mongoose.connection.readyState] || "unknown";
 };
 
-const connectDB = async (retries = 5, delayMs = 3000) => {
-  if (isDBConnected() || isConnecting) return;
-  isConnecting = true;
+const connectDB = async (retries = 3, delayMs = 2000) => {
+  if (isDBConnected()) return;
+  if (connectPromise) return connectPromise;
 
   // Configure listeners once
   if (mongoose.connection.listenerCount("connected") === 0) {
@@ -30,35 +30,41 @@ const connectDB = async (retries = 5, delayMs = 3000) => {
     });
   }
 
-  for (let attempt = 1; attempt <= retries; attempt++) {
-    try {
-      const uri = process.env.MONGODB_URI;
-      if (!uri) {
-        console.warn("⚠️  MONGODB_URI not found in environment. Running with offline fallbacks.");
-        isConnecting = false;
-        return;
-      }
+  const isServerless = Boolean(process.env.VERCEL);
 
-      await mongoose.connect(uri, {
-        maxPoolSize: 50,
-        minPoolSize: 5,
-        serverSelectionTimeoutMS: 5000,
-        socketTimeoutMS: 45000,
-        connectTimeoutMS: 10000,
-      });
-      isConnecting = false;
-      return;
-    } catch (error) {
-      console.error(`❌ MongoDB connection attempt ${attempt}/${retries} failed: ${error.message}`);
-      if (attempt < retries) {
-        console.log(`[*] Retrying MongoDB connection in ${delayMs / 1000}s...`);
-        await new Promise((res) => setTimeout(res, delayMs));
-      } else {
-        console.error("🚨 MongoDB connection retries exhausted. Running in degraded mode.");
+  connectPromise = (async () => {
+    for (let attempt = 1; attempt <= retries; attempt++) {
+      try {
+        const uri = process.env.MONGODB_URI;
+        if (!uri) {
+          console.warn("⚠️  MONGODB_URI not found in environment. Running with offline fallbacks.");
+          return;
+        }
+
+        await mongoose.connect(uri, {
+          maxPoolSize: isServerless ? 10 : 50,
+          minPoolSize: isServerless ? 0 : 5,
+          serverSelectionTimeoutMS: 5000,
+          socketTimeoutMS: 45000,
+          connectTimeoutMS: 10000,
+        });
+        return;
+      } catch (error) {
+        console.error(`❌ MongoDB connection attempt ${attempt}/${retries} failed: ${error.message}`);
+        if (attempt < retries) {
+          await new Promise((res) => setTimeout(res, delayMs));
+        } else {
+          console.error("🚨 MongoDB connection retries exhausted. Running in degraded mode.");
+        }
       }
     }
+  })();
+
+  try {
+    await connectPromise;
+  } finally {
+    connectPromise = null;
   }
-  isConnecting = false;
 };
 
 export default connectDB;

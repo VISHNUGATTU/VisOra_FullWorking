@@ -21,8 +21,16 @@ import Student from "./models/Student.js";
 // Load environment variables
 dotenv.config();
 
-// DNS optimization for cloud database connectivity
-dns.setServers(["8.8.8.8", "8.8.4.4"]);
+const isServerless = Boolean(process.env.VERCEL);
+
+// DNS optimization for local/non-serverless cloud DB SRV resolution
+if (!isServerless) {
+  try {
+    dns.setServers(["8.8.8.8", "8.8.4.4"]);
+  } catch {
+    // Fallback to OS DNS
+  }
+}
 
 const app = express();
 app.set("trust proxy", 1);
@@ -44,20 +52,30 @@ app.use((req, res, next) => {
   next();
 });
 
-// Asynchronous non-blocking initialization
-(async () => {
-  try {
+// One-time Cloudinary setup + serverless-safe DB readiness helper
+let servicesBooted = false;
+const ensureServicesReady = async () => {
+  if (!isDBConnected()) {
     await connectDB();
-    connectCloudinary();
-    initEODWorker();
-    // Self-heal ephemeral cloud FAISS index on boot without blocking HTTP startup
-    neuralService.ensureIndexHydrated(Student).catch(() => {});
-  } catch (initErr) {
-    console.error("⚠️ Background service initialization warning:", initErr.message);
   }
-})();
+  if (!servicesBooted) {
+    connectCloudinary();
+    servicesBooted = true;
+    if (!isServerless) {
+      initEODWorker();
+      neuralService.ensureIndexHydrated(Student).catch(() => {});
+    }
+  }
+};
 
-// Dynamic CORS configuration (Trusted Production & Vercel Preview Whitelist)
+// Kick off background warm-up on non-serverless hosts
+if (!isServerless) {
+  ensureServicesReady().catch((initErr) => {
+    console.error("⚠️ Background service initialization warning:", initErr.message);
+  });
+}
+
+// Dynamic CORS configuration (Vercel Frontends, HF Spaces, Render & Localhost)
 const defaultAllowedOrigins = [
   "http://localhost:5173",
   "http://127.0.0.1:5173",
@@ -68,11 +86,11 @@ const defaultAllowedOrigins = [
   process.env.FRONTEND_URL
 ].filter(Boolean);
 
-const allowedOriginRegex = /^(https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?|https:\/\/([a-zA-Z0-9-]+\.)*vercel\.app|https:\/\/([a-zA-Z0-9-]+\.)*onrender\.com)$/;
+const allowedOriginRegex =
+  /^(https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?|https:\/\/([a-zA-Z0-9-]+\.)*vercel\.app|https:\/\/([a-zA-Z0-9-]+\.)*hf\.space|https:\/\/([a-zA-Z0-9-]+\.)*onrender\.com)$/;
 
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow server-to-server, curl, mobile, and engine workers
     if (!origin) return callback(null, true);
     if (
       defaultAllowedOrigins.includes(origin) ||
@@ -93,6 +111,16 @@ app.use(express.json({ limit: "25mb" }));
 app.use(express.urlencoded({ extended: true, limit: "25mb" }));
 app.use(cookieParser());
 
+// Guarantee MongoDB + Cloudinary are initialized before handling requests (essential for Vercel Serverless cold starts)
+app.use(async (req, res, next) => {
+  try {
+    await ensureServicesReady();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Root endpoint
 app.get("/", (req, res) => {
   res.status(200).json({
@@ -101,6 +129,7 @@ app.get("/", (req, res) => {
     version: "1.0.0",
     patent: PATENT_REF,
     environment: NODE_ENV,
+    runtime: isServerless ? "vercel-serverless" : "node-http",
     health: "/health",
     database: getDBState()
   });
@@ -115,6 +144,7 @@ app.get(["/health", "/api/health"], (req, res) => {
     service: "VisOra Enterprise Core API",
     version: "1.0.0",
     patent: PATENT_REF,
+    runtime: isServerless ? "vercel-serverless" : "node-http",
     uptimeSeconds: Math.floor(process.uptime()),
     timestamp: new Date().toISOString(),
     environment: NODE_ENV,
@@ -147,7 +177,7 @@ app.use("/api/reports", reportRouter);
 app.use("/api/notifications", notificationRouter);
 
 // 404 Route Catch-All
-app.use((req, res, next) => {
+app.use((req, res) => {
   res.status(404).json({
     success: false,
     message: `Resource not found: ${req.method} ${req.originalUrl}`
@@ -166,47 +196,49 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Start Server
-const server = app.listen(PORT, () => {
-  console.log("\n=======================================================");
-  console.log("  VisOra Enterprise Core Server");
-  console.log(`  ${PATENT_REF}`);
-  console.log(`  Environment: ${NODE_ENV} | Port: ${PORT}`);
-  console.log(`  Health Check: http://localhost:${PORT}/health`);
-  console.log("=======================================================\n");
-});
-
-// Graceful Shutdown Handlers
-const handleGracefulShutdown = async (signal) => {
-  console.log(`\n[*] Received ${signal}. Initiating graceful shutdown sequence...`);
-  server.close(async () => {
-    console.log("  [+] HTTP listener closed. Refusing new connections.");
-    try {
-      if (mongoose.connection.readyState === 1) {
-        await mongoose.disconnect();
-        console.log("  [+] MongoDB connection terminated cleanly.");
-      }
-    } catch (dbErr) {
-      console.error("  [!] Error during database disconnection:", dbErr.message);
-    }
-    console.log("  [+] VisOra Core Server shutdown complete.");
-    process.exit(0);
+// Only bind a TCP listener outside Vercel Serverless
+if (!isServerless) {
+  const server = app.listen(PORT, () => {
+    console.log("\n=======================================================");
+    console.log("  VisOra Enterprise Core Server");
+    console.log(`  ${PATENT_REF}`);
+    console.log(`  Environment: ${NODE_ENV} | Port: ${PORT}`);
+    console.log(`  Health Check: http://localhost:${PORT}/health`);
+    console.log("=======================================================\n");
   });
 
-  // Force exit after 10s if connections refuse to terminate
-  setTimeout(() => {
-    console.error("  [!] Forced shutdown after timeout.");
-    process.exit(1);
-  }, 10000);
-};
+  const handleGracefulShutdown = async (signal) => {
+    console.log(`\n[*] Received ${signal}. Initiating graceful shutdown sequence...`);
+    server.close(async () => {
+      console.log("  [+] HTTP listener closed. Refusing new connections.");
+      try {
+        if (mongoose.connection.readyState === 1) {
+          await mongoose.disconnect();
+          console.log("  [+] MongoDB connection terminated cleanly.");
+        }
+      } catch (dbErr) {
+        console.error("  [!] Error during database disconnection:", dbErr.message);
+      }
+      console.log("  [+] VisOra Core Server shutdown complete.");
+      process.exit(0);
+    });
 
-process.on("SIGTERM", () => handleGracefulShutdown("SIGTERM"));
-process.on("SIGINT", () => handleGracefulShutdown("SIGINT"));
+    setTimeout(() => {
+      console.error("  [!] Forced shutdown after timeout.");
+      process.exit(1);
+    }, 10000);
+  };
 
-process.on("unhandledRejection", (reason) => {
-  console.error("🚨 Unhandled Promise Rejection:", reason);
-});
+  process.on("SIGTERM", () => handleGracefulShutdown("SIGTERM"));
+  process.on("SIGINT", () => handleGracefulShutdown("SIGINT"));
 
-process.on("uncaughtException", (error) => {
-  console.error("🚨 Uncaught Process Exception:", error);
-});
+  process.on("unhandledRejection", (reason) => {
+    console.error("🚨 Unhandled Promise Rejection:", reason);
+  });
+
+  process.on("uncaughtException", (error) => {
+    console.error("🚨 Uncaught Process Exception:", error);
+  });
+}
+
+export default app;
