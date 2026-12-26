@@ -24,6 +24,9 @@ import {
   scheduleNeuralTrigger,
   getNeuralScheduledSlots,
   reactivateNeuralSession,
+  createNeuralAuditSession,
+  proxyNeuralAuditFrame,
+  proxyNeuralAuditTiled,
   getSessionPresenceBreakdown,
   getNeuralConsolidatedAttendance,
   sendTelegramAttendanceReport,
@@ -63,6 +66,9 @@ facultyRouter.get("/engine-status", facultyAuth, getNeuralEngineStatus);
 facultyRouter.post("/schedule-neural-trigger", facultyAuth, scheduleNeuralTrigger);
 facultyRouter.get("/neural-scheduled-slots", facultyAuth, getNeuralScheduledSlots);
 facultyRouter.post("/reactivate-session", facultyAuth, reactivateNeuralSession);
+facultyRouter.post("/neural/session/create", facultyAuth, createNeuralAuditSession);
+facultyRouter.post("/neural/audit-frame", facultyAuth, proxyNeuralAuditFrame);
+facultyRouter.post("/neural/audit-tiled", facultyAuth, proxyNeuralAuditTiled);
 facultyRouter.get("/session-presence/:sessionId", facultyAuth, getSessionPresenceBreakdown);
 facultyRouter.get("/neural-consolidated-attendance", facultyAuth, getNeuralConsolidatedAttendance);
 facultyRouter.post("/send-telegram-report", facultyAuth, sendTelegramAttendanceReport);

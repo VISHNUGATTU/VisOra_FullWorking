@@ -1,36 +1,60 @@
 import dotenv from "dotenv";
 dotenv.config();
 
-const NEURAL_ENGINE_URL =
-  process.env.NEURAL_ENGINE_URL ||
-  (process.env.NODE_ENV === "production"
-    ? "https://visora-engine.onrender.com"
-    : "http://localhost:8000");
-
 /**
  * Resilient HTTP bridge between the Node.js Express core server and
- * the VisOra Neural Identity Engine v3.0 (FastAPI + Direct ONNX + FAISS).
+ * the VisOra Neural Identity Engine v3.5 (FastAPI + Direct ONNX + FAISS).
+ * Supports Private Hugging Face Spaces via `Authorization: Bearer <HF_TOKEN>`.
  */
 class NeuralService {
   constructor() {
-    this.baseUrl = NEURAL_ENGINE_URL;
-    this.apiKey = process.env.NEURAL_ENGINE_API_KEY || process.env.VISORA_ENGINE_API_KEY || "";
     this._hydratingPromise = null;
   }
 
+  get baseUrl() {
+    const raw =
+      process.env.NEURAL_ENGINE_URL ||
+      (process.env.NODE_ENV === "production" ? "" : "http://localhost:8000");
+    return raw.replace(/\/+$/, "");
+  }
+
+  get apiKey() {
+    return (process.env.NEURAL_ENGINE_API_KEY || process.env.VISORA_ENGINE_API_KEY || "").trim();
+  }
+
+  get hfToken() {
+    return (process.env.HF_TOKEN || process.env.HUGGINGFACE_TOKEN || "").trim();
+  }
+
+  get isPrivateProxyMode() {
+    return Boolean(this.hfToken);
+  }
+
   /**
-   * Internal fetch wrapper with AbortController timeout, optional X-VisOra-API-Key header,
-   * and safe JSON parsing (prevents hangs on cold starts or crashes on non-JSON proxy errors).
+   * Internal fetch wrapper with AbortController timeout, Private Hugging Face Space
+   * Bearer auth (`HF_TOKEN`), optional `X-VisOra-API-Key` header, and safe JSON parsing.
    */
   async _requestJson(path, options = {}, timeoutMs = 25000) {
+    const baseUrl = this.baseUrl;
+    if (!baseUrl) {
+      return {
+        ok: false,
+        status: 503,
+        data: { detail: "NEURAL_ENGINE_URL is not configured on the server." },
+      };
+    }
+
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    const hfToken = this.hfToken;
+    const apiKey = this.apiKey;
     const mergedHeaders = {
       ...(options.headers || {}),
-      ...(this.apiKey ? { "X-VisOra-API-Key": this.apiKey } : {}),
+      ...(hfToken ? { Authorization: `Bearer ${hfToken}` } : {}),
+      ...(apiKey ? { "X-VisOra-API-Key": apiKey } : {}),
     };
     try {
-      const response = await fetch(`${this.baseUrl}${path}`, {
+      const response = await fetch(`${baseUrl}${path}`, {
         ...options,
         headers: mergedHeaders,
         signal: controller.signal,
@@ -58,11 +82,16 @@ class NeuralService {
       const { ok, status, data } = await this._requestJson(
         "/api/v1/health",
         { headers: { "Content-Type": "application/json" } },
-        5000
+        10000
       );
 
       if (!ok) {
-        return { online: false, status: "error", code: status };
+        return {
+          online: false,
+          status: "error",
+          code: status,
+          private_proxy: this.isPrivateProxyMode,
+        };
       }
 
       return {
@@ -75,11 +104,13 @@ class NeuralService {
         providers: data.providers,
         patent: data.patent,
         vector_store: data.vector_store,
+        private_proxy: this.isPrivateProxyMode,
       };
     } catch (err) {
       return {
         online: false,
         status: "offline",
+        private_proxy: this.isPrivateProxyMode,
         message: err.message || "Neural Engine unreachable",
       };
     }
@@ -430,6 +461,66 @@ class NeuralService {
       return { success: ok, data };
     } catch (err) {
       return { success: false, error: err.message };
+    }
+  }
+
+  /**
+   * Creates or initializes a classroom audit session on the Neural Engine.
+   */
+  async createAuditSession(payload) {
+    try {
+      const { ok, status, data } = await this._requestJson(
+        "/api/v1/audit/session/create",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        },
+        15000
+      );
+      return { success: ok, status, data };
+    } catch (err) {
+      return { success: false, status: 502, error: err.message };
+    }
+  }
+
+  /**
+   * Proxies a live classroom webcam frame to the Neural Engine (enables 100% Private HF Spaces).
+   */
+  async auditFrame(payload) {
+    try {
+      const { ok, status, data } = await this._requestJson(
+        "/api/v1/audit/frame",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        },
+        25000
+      );
+      return { success: ok, status, data };
+    } catch (err) {
+      return { success: false, status: 502, error: err.message };
+    }
+  }
+
+  /**
+   * Proxies a high-resolution classroom snapshot for SAHI Adaptive Tiling audit.
+   */
+  async auditTiled(payload) {
+    try {
+      const { ok, status, data } = await this._requestJson(
+        "/api/v1/audit/tiled",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        },
+        45000
+      );
+      return { success: ok, status, data };
+    } catch (err) {
+      return { success: false, status: 502, error: err.message };
     }
   }
 

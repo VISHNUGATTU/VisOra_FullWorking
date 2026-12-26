@@ -28,7 +28,7 @@ const NEURAL_ENGINE_URL =
   import.meta.env.VITE_NEURAL_ENGINE_URL ||
   (typeof window !== "undefined" && window.location.hostname === "localhost"
     ? "http://localhost:8000"
-    : "https://visora-engine.onrender.com");
+    : "");
 
 const NeuralAttendanceScanner = () => {
   // --- States ---
@@ -39,7 +39,7 @@ const NeuralAttendanceScanner = () => {
   const [loadingSchedule, setLoadingSchedule] = useState(true);
 
   // Engine status
-  const [engineHealth, setEngineHealth] = useState({ online: false, status: "checking" });
+  const [engineHealth, setEngineHealth] = useState({ online: false, status: "checking", privateProxy: false });
   const [checkingEngine, setCheckingEngine] = useState(false);
   const [streamTransport, setStreamTransport] = useState("HTTP");
   const [spoofsBlocked, setSpoofsBlocked] = useState(0);
@@ -73,14 +73,16 @@ const NeuralAttendanceScanner = () => {
   const triggerReactivation = async () => {
     try {
       setTriggeringReactivation(true);
-      const res = await axios.post(`${NEURAL_ENGINE_URL}/api/v1/audit/session/${sessionId}/reactivate`);
+      const res = await axios.post("/api/faculty/reactivate-session", { sessionId });
       if (res.data.success) {
         toast.success(`Adaptive Reactivation #${res.data.reactivation_count} triggered! Scanning for late arrivals.`);
         setReactivationCount(res.data.reactivation_count);
         setSessionState(res.data.session_state);
+      } else {
+        toast.error(res.data.message || "Could not trigger reactivation on engine.");
       }
     } catch (err) {
-      toast.error("Could not trigger reactivation on engine.");
+      toast.error(err.response?.data?.message || "Could not trigger reactivation on engine.");
     } finally {
       setTriggeringReactivation(false);
     }
@@ -116,22 +118,33 @@ const NeuralAttendanceScanner = () => {
   const checkEngineStatus = async () => {
     try {
       setCheckingEngine(true);
-      // 1. First attempt through Node.js proxy bridge
-      const res = await axios.get("/api/faculty/engine-status", { timeout: 4000 });
+      // 1. Always check through authenticated Node.js server bridge (supports Private HF Spaces via HF_TOKEN)
+      const res = await axios.get("/api/faculty/engine-status", { timeout: 12000 });
       if (res.data && res.data.online) {
+        const isPrivate = Boolean(res.data.private_proxy) || !NEURAL_ENGINE_URL;
         setEngineHealth({
           online: true,
           status: res.data.status,
           patent: res.data.patent,
           model: res.data.model || "buffalo_s",
-          version: res.data.version || "3.0.0",
-          vectorCount: res.data.vector_store?.total_enrolled || 0
+          version: res.data.version || "3.5.0",
+          vectorCount: res.data.vector_store?.total_enrolled || 0,
+          privateProxy: isPrivate
         });
+        if (isPrivate) setStreamTransport("Private Proxy");
+        return;
+      }
+      if (res.data?.private_proxy || !NEURAL_ENGINE_URL) {
+        setEngineHealth({ online: false, status: "offline", privateProxy: Boolean(res.data?.private_proxy) });
         return;
       }
       throw new Error("Proxy offline");
     } catch (proxyErr) {
-      // 2. Direct fallback ping to FastAPI Neural Engine
+      // 2. Direct local/public fallback only when a public NEURAL_ENGINE_URL is configured
+      if (!NEURAL_ENGINE_URL) {
+        setEngineHealth({ online: false, status: "offline", privateProxy: true });
+        return;
+      }
       try {
         const directRes = await axios.get(`${NEURAL_ENGINE_URL}/api/v1/health`, { timeout: 4000 });
         if (directRes.data && directRes.data.status === "healthy") {
@@ -140,13 +153,14 @@ const NeuralAttendanceScanner = () => {
             status: "healthy",
             patent: directRes.data.patent,
             model: directRes.data.model || "buffalo_s",
-            version: directRes.data.version || "3.0.0",
-            vectorCount: directRes.data.vector_store?.total_enrolled || 0
+            version: directRes.data.version || "3.5.0",
+            vectorCount: directRes.data.vector_store?.total_enrolled || 0,
+            privateProxy: false
           });
           return;
         }
       } catch (directErr) {
-        setEngineHealth({ online: false, status: "offline" });
+        setEngineHealth({ online: false, status: "offline", privateProxy: false });
       }
     } finally {
       setCheckingEngine(false);
@@ -168,8 +182,8 @@ const NeuralAttendanceScanner = () => {
 
     if (found) {
       fetchClassStudents(found.branch, found.year, found.section || found.batch);
-      // Pre-create audit session with branch/year/section/subject so FAISS IDSelector & Deferred Consolidation work accurately
-      axios.post(`${NEURAL_ENGINE_URL}/api/v1/audit/session/create`, {
+      // Pre-create audit session via authenticated server bridge (works with Private HF Spaces & local engines)
+      axios.post("/api/faculty/neural/session/create", {
         session_id: newSession,
         subject: found.subject || "",
         branch: found.branch || "",
@@ -273,6 +287,7 @@ const NeuralAttendanceScanner = () => {
     let animationFrameId = null;
     let loopTimeoutId = null;
     let isProcessing = false;
+    let consecutiveErrors = 0;
     let pendingWsResolver = null;
     let ws = null;
 
@@ -359,8 +374,12 @@ const NeuralAttendanceScanner = () => {
       drawHUD(canvasRef.current, video, faces);
     };
 
-    // Open persistent WebSocket stream when auditing starts for ultra-low latency
-    if (isAuditing && typeof WebSocket !== "undefined") {
+    // Use authenticated server proxy for Private HF Spaces; open direct WebSocket only for public/local engines
+    const usePrivateProxy = Boolean(engineHealth.privateProxy) || !NEURAL_ENGINE_URL;
+
+    if (usePrivateProxy) {
+      setStreamTransport("Private Proxy");
+    } else if (isAuditing && typeof WebSocket !== "undefined") {
       try {
         const wsBase = NEURAL_ENGINE_URL.replace(/^http/, "ws");
         ws = new WebSocket(`${wsBase}/api/v1/ws/audit/${encodeURIComponent(sessionId)}`);
@@ -489,7 +508,10 @@ const NeuralAttendanceScanner = () => {
         }
         if (!responseData) {
           const imageBase64 = tempCanvas.toDataURL("image/jpeg", 0.68);
-          const res = await axios.post(`${NEURAL_ENGINE_URL}/api/v1/audit/frame`, {
+          const frameEndpoint = usePrivateProxy
+            ? "/api/faculty/neural/audit-frame"
+            : `${NEURAL_ENGINE_URL}/api/v1/audit/frame`;
+          const res = await axios.post(frameEndpoint, {
             session_id: sessionId,
             image_base64: imageBase64,
             force_detection: false,
@@ -509,13 +531,26 @@ const NeuralAttendanceScanner = () => {
           responseData = res.data;
         }
 
-        if (!cancelled) applyFrameResponse(responseData, video, scale, t0);
+        if (!cancelled) {
+          consecutiveErrors = 0;
+          applyFrameResponse(responseData, video, scale, t0);
+        }
       } catch (err) {
-        // Graceful handling of transient frame drop
+        // Graceful backoff on transient frame drop or sleeping HF Space
+        consecutiveErrors = Math.min(consecutiveErrors + 1, 8);
       } finally {
         isProcessing = false;
         if (!cancelled) {
-          const delayMs = ws && ws.readyState === WebSocket.OPEN ? 65 : 130;
+          const baseDelayMs =
+            ws && ws.readyState === WebSocket.OPEN
+              ? 65
+              : usePrivateProxy
+              ? 220
+              : 130;
+          const delayMs =
+            consecutiveErrors > 0
+              ? Math.min(4000, 500 * consecutiveErrors)
+              : baseDelayMs;
           loopTimeoutId = setTimeout(() => {
             if (!cancelled) animationFrameId = requestAnimationFrame(streamLoop);
           }, delayMs);
@@ -548,9 +583,9 @@ const NeuralAttendanceScanner = () => {
         }
       }
       wsRef.current = null;
-      setStreamTransport("HTTP");
+      setStreamTransport(usePrivateProxy ? "Private Proxy" : "HTTP");
     };
-  }, [isAuditing, sessionId, useAdaptiveTiling, simulatedThermal, selectedClass]);
+  }, [isAuditing, sessionId, useAdaptiveTiling, simulatedThermal, selectedClass, engineHealth.privateProxy]);
 
   /* ================= 5. CANVAS BIOMETRIC HUD RENDERER ================= */
   const drawHUD = (canvas, video, faces) => {
@@ -749,11 +784,33 @@ const NeuralAttendanceScanner = () => {
 
     const reader = new FileReader();
     reader.onload = async () => {
-      setUploadedImagePreview(reader.result);
+      const rawDataUrl = reader.result;
+      setUploadedImagePreview(rawDataUrl);
+
+      // Compress oversized smartphone photos to max 1600px JPEG so they stay safely under serverless body limits
+      const compressForUpload = (dataUrl) =>
+        new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1600;
+            const scale = Math.max(img.width, img.height) > maxDim
+              ? maxDim / Math.max(img.width, img.height)
+              : 1.0;
+            const c = document.createElement("canvas");
+            c.width = Math.round(img.width * scale);
+            c.height = Math.round(img.height * scale);
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            resolve(c.toDataURL("image/jpeg", 0.85));
+          };
+          img.onerror = () => resolve(dataUrl);
+          img.src = dataUrl;
+        });
+
       try {
         toast.loading("Analyzing classroom photo with Adaptive Tiling...", { id: "tileAudit" });
-        const res = await axios.post(`${NEURAL_ENGINE_URL}/api/v1/audit/tiled`, {
-          image_base64: reader.result,
+        const optimizedBase64 = await compressForUpload(rawDataUrl);
+        const res = await axios.post("/api/faculty/neural/audit-tiled", {
+          image_base64: optimizedBase64,
           tile_w: 640,
           tile_h: 640,
           overlap_ratio: 0.20,

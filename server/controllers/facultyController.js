@@ -1336,6 +1336,60 @@ export const reactivateNeuralSession = async (req, res) => {
 };
 
 /**
+ * Authenticated Proxy: Initialize classroom audit session on a Private HF Space or Neural Engine.
+ */
+export const createNeuralAuditSession = async (req, res) => {
+  try {
+    const result = await neuralService.createAuditSession(req.body || {});
+    if (!result.success) {
+      return res.status(result.status || 502).json({
+        success: false,
+        message: result.data?.detail || result.error || "Failed to initialize neural audit session"
+      });
+    }
+    return res.json(result.data);
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * Authenticated Proxy: Forward a live camera frame to a Private HF Space (keeps HF_TOKEN strictly server-side).
+ */
+export const proxyNeuralAuditFrame = async (req, res) => {
+  try {
+    const result = await neuralService.auditFrame(req.body || {});
+    if (!result.success) {
+      return res.status(result.status || 502).json({
+        success: false,
+        message: result.data?.detail || result.error || "Neural frame audit failed"
+      });
+    }
+    return res.json(result.data);
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * Authenticated Proxy: Forward an uploaded classroom photo for SAHI Adaptive Tiling audit.
+ */
+export const proxyNeuralAuditTiled = async (req, res) => {
+  try {
+    const result = await neuralService.auditTiled(req.body || {});
+    if (!result.success) {
+      return res.status(result.status || 502).json({
+        success: false,
+        message: result.data?.detail || result.error || "Neural tiled audit failed"
+      });
+    }
+    return res.json(result.data);
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/**
  * Returns student dwell times and continuous presence duration breakdown (Patent Claim 1d, 4).
  */
 export const getSessionPresenceBreakdown = async (req, res) => {
