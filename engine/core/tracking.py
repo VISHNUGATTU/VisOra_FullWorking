@@ -65,6 +65,10 @@ class Tracklet:
         self.best_quality: float = float(self.quality.get("quality_score", 0.0))
         self.total_frames_seen: int = 1
         self.confirmed: bool = False
+        self.missed_detections: int = 0
+        self.last_matched_epoch: float = time.monotonic()
+        self.pad_ema_score: Optional[float] = None
+        self.consecutive_spoof_frames: int = 0
 
         # Sparse Optical Flow state (snapshots prev_bbox BEFORE Kalman predict to avoid double-counting)
         self.flow_points: Optional[np.ndarray] = None
@@ -122,6 +126,8 @@ class Tracklet:
             self.quality = quality
         self.total_frames_seen += 1
         self.dets_since_reverify += 1
+        self.missed_detections = 0
+        self.last_matched_epoch = time.monotonic()
         if self.kalman.hits >= 2:
             self.confirmed = True
 
@@ -226,12 +232,42 @@ class Tracklet:
             self.liveness = rppg_detector.analyze_pulse(buffer_arr, timestamps=self.rppg_timestamps)
 
         if is_detection_frame or precomputed_neural_pad is not None or self.liveness.get("status") == "BUFFERING":
-            self.passive_pad = passive_pad_analyzer.analyze(
+            raw_pad = passive_pad_analyzer.analyze(
                 frame_bgr,
                 box,
                 frame_diff_energy=self.last_frame_diff,
                 precomputed_neural=precomputed_neural_pad,
             )
+            raw_score = float(raw_pad.get("pad_score", 0.70))
+            if self.pad_ema_score is None:
+                self.pad_ema_score = raw_score
+            else:
+                self.pad_ema_score = 0.65 * raw_score + 0.35 * self.pad_ema_score
+
+            smoothed_score = round(float(np.clip(self.pad_ema_score, 0.0, 1.0)), 4)
+            raw_genuine = bool(raw_pad.get("is_genuine", True))
+            flags = list(raw_pad.get("flags", []))
+            severe_instant = bool(
+                "FROZEN_STATIC_IMAGE" in flags
+                or (raw_score < 0.20 and smoothed_score < 0.32)
+            )
+
+            if not raw_genuine or smoothed_score < config.PASSIVE_PAD_THRESHOLD:
+                self.consecutive_spoof_frames += 1
+            else:
+                self.consecutive_spoof_frames = 0
+
+            # Require 2 consecutive spoof frames (or blatant frozen/extreme spoof) to eliminate single-frame blur false positives
+            is_genuine = not (self.consecutive_spoof_frames >= 2 or severe_instant)
+            raw_pad["pad_score"] = smoothed_score
+            raw_pad["spoof_probability"] = round(1.0 - smoothed_score, 4)
+            raw_pad["is_genuine"] = is_genuine
+            if is_genuine:
+                raw_pad["status"] = "PASSIVE_GENUINE"
+                raw_pad["attack_type"] = "NONE"
+            else:
+                raw_pad["status"] = "PASSIVE_SPOOF_SUSPECTED"
+            self.passive_pad = raw_pad
 
         fusion_res = sensor_fusion_engine.fuse(
             face_similarity=self.identity.get("similarity", 0.0),
@@ -251,15 +287,19 @@ class OpticalFaceTracker:
 
     def __init__(
         self,
-        max_age: int = 25,
-        min_hits: int = 2,
-        iou_threshold: float = 0.28,
+        max_age: int = 10,
+        min_hits: int = 1,
+        iou_threshold: float = 0.25,
         high_det_thresh: Optional[float] = None,
+        max_missed_detections: int = 2,
+        max_stale_seconds: float = 1.6,
     ):
         self.max_age = max_age
         self.min_hits = min_hits
         self.iou_threshold = iou_threshold
         self.high_det_thresh = high_det_thresh or config.DETECTION_THRESHOLD
+        self.max_missed_detections = max_missed_detections
+        self.max_stale_seconds = max_stale_seconds
         self.tracklets: List[Tracklet] = []
         self.frame_count = 0
         self._next_track_id = 1
@@ -321,10 +361,12 @@ class OpticalFaceTracker:
             selective_targets: List[Tuple[Tracklet, Dict]] = []
             need_extract_dets: List[Dict] = []
             need_extract_tracks: List[Tracklet] = []
+            matched_track_ids = set()
 
             for t_idx, d_idx in matched_hi:
                 det = high_dets[d_idx]
                 track = self.tracklets[t_idx]
+                matched_track_ids.add(track.track_id)
                 track.update(det["bbox"], det["det_score"], det.get("landmarks"), det.get("quality"))
                 track.seed_optical_points(curr_gray)
 
@@ -346,10 +388,11 @@ class OpticalFaceTracker:
             # Stage 2 (ByteTrack): Match remaining unmatched tracks with low-confidence detections via IoU
             if low_dets and unmatched_tracks:
                 rem_tracks = [self.tracklets[i] for i in unmatched_tracks]
-                matched_lo, _, _ = self._associate(low_dets, rem_tracks, use_appearance=False, iou_override=0.25)
+                matched_lo, _, _ = self._associate(low_dets, rem_tracks, use_appearance=False, iou_override=0.22)
                 for local_t_idx, d_idx in matched_lo:
                     det = low_dets[d_idx]
                     track = rem_tracks[local_t_idx]
+                    matched_track_ids.add(track.track_id)
                     track.update(det["bbox"], det["det_score"], det.get("landmarks"), det.get("quality"))
                     track.seed_optical_points(curr_gray)
                     if not track.identity_locked:
@@ -360,6 +403,11 @@ class OpticalFaceTracker:
                             need_extract_dets.append(det)
                     else:
                         self.total_arcface_skipped += 1
+
+            # Mark unmatched existing tracks as missed on this detection pass
+            for track in self.tracklets:
+                if track.track_id not in matched_track_ids:
+                    track.missed_detections += 1
 
             # Create new tracks for unmatched high-confidence detections (always need initial ArcFace!)
             for d_idx in unmatched_hi_dets:
@@ -373,6 +421,7 @@ class OpticalFaceTracker:
                 )
                 new_track.seed_optical_points(curr_gray)
                 self.tracklets.append(new_track)
+                matched_track_ids.add(new_track.track_id)
                 if det.get("embedding") is not None:
                     selective_targets.append((new_track, det))
                 elif pipeline is not None:
@@ -393,35 +442,59 @@ class OpticalFaceTracker:
             if selective_targets:
                 self._batch_identify_tracks(selective_targets, filter_criteria)
 
-        # 4. Cull expired tracks before running batched Neural PAD
+            # Same-identity ghost deduplication: if a freshly detected track identified rollno X,
+            # immediately drop any stale coasting ghost track (missed_detections > 0) with the same rollno!
+            active_rolls = {
+                str(t.identity.get("rollno")).upper()
+                for t in self.tracklets
+                if t.missed_detections == 0 and t.identity.get("identified") and t.identity.get("rollno")
+            }
+            if active_rolls:
+                self.tracklets = [
+                    t
+                    for t in self.tracklets
+                    if not (
+                        t.missed_detections > 0
+                        and t.identity.get("identified")
+                        and str(t.identity.get("rollno", "")).upper() in active_rolls
+                    )
+                ]
+
+        # 4. Cull expired / stale tracks before running batched Neural PAD
+        now_mono = time.monotonic()
         self.tracklets = [
             t
             for t in self.tracklets
-            if t.kalman.time_since_update <= self.max_age
+            if t.missed_detections < self.max_missed_detections
+            and (now_mono - t.last_matched_epoch) <= self.max_stale_seconds
+            and t.kalman.time_since_update <= self.max_age
             and (t.get_bbox()[2] - t.get_bbox()[0]) > 12
             and (t.get_bbox()[3] - t.get_bbox()[1]) > 12
         ]
 
-        # 5. Batched Dual-Scale MiniFASNet Neural PAD on detection frames (1 ONNX call for all active tracks!)
-        neural_pad_results: List[Optional[Dict[str, float]]] = [None] * len(self.tracklets)
-        if is_detection_frame and self.tracklets and passive_pad_analyzer.has_neural_pad:
-            active_boxes = [t.get_bbox() for t in self.tracklets]
-            neural_pad_results = passive_pad_analyzer.run_neural_ensemble_batch(frame_bgr, active_boxes)
+        # 5. Batched Dual-Scale MiniFASNet Neural PAD ONLY on actively detected tracks (NEVER on empty background ghost boxes!)
+        live_tracks = [t for t in self.tracklets if t.missed_detections == 0]
+        neural_pad_map: Dict[int, Optional[Dict[str, float]]] = {}
+        if is_detection_frame and live_tracks and passive_pad_analyzer.has_neural_pad:
+            active_boxes = [t.get_bbox() for t in live_tracks]
+            batch_pads = passive_pad_analyzer.run_neural_ensemble_batch(frame_bgr, active_boxes)
+            for t, npad in zip(live_tracks, batch_pads):
+                neural_pad_map[t.track_id] = npad
 
-        # 6. Continuous Liveness (Multi-ROI rPPG + Neural Passive PAD) & Multi-Sensor Fusion
-        for t, neural_pad in zip(self.tracklets, neural_pad_results):
+        # 6. Continuous Liveness (Multi-ROI rPPG + Neural Passive PAD) & Fusion ONLY on currently present faces
+        for t in live_tracks:
             t.update_liveness_and_fusion(
                 frame_bgr,
                 is_detection_frame=is_detection_frame,
                 telemetry=telemetry,
-                precomputed_neural_pad=neural_pad,
+                precomputed_neural_pad=neural_pad_map.get(t.track_id),
             )
 
         self._prev_gray = curr_gray
 
-        # 7. Format output payload
+        # 7. Format output payload — NEVER render coasting ghost boxes when a face has left the frame!
         output: List[Dict] = []
-        for t in self.tracklets:
+        for t in live_tracks:
             if t.kalman.hits >= self.min_hits or not is_detection_frame or self.frame_count == 1:
                 box = t.get_bbox()
                 clamped_box = [

@@ -48,6 +48,10 @@ const NeuralAttendanceScanner = () => {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const wsRef = useRef(null);
+  const spoofedTrackIdsRef = useRef(new Set());
+  const latestFacesRef = useRef([]);
+  const lastFacesAtRef = useRef(0);
+  const smoothedBoxesRef = useRef(new Map());
   const [isCameraActive, setIsCameraActive] = useState(false);
   const [isAuditing, setIsAuditing] = useState(false);
   const [cameraError, setCameraError] = useState(null);
@@ -179,6 +183,9 @@ const NeuralAttendanceScanner = () => {
     setVerifiedStudents(new Map());
     setTrackedFaces([]);
     setSpoofsBlocked(0);
+    spoofedTrackIdsRef.current.clear();
+    latestFacesRef.current = [];
+    smoothedBoxesRef.current.clear();
 
     if (found) {
       fetchClassStudents(found.branch, found.year, found.section || found.batch);
@@ -269,6 +276,12 @@ const NeuralAttendanceScanner = () => {
     setIsCameraActive(false);
     setIsAuditing(false);
     setTrackedFaces([]);
+    latestFacesRef.current = [];
+    smoothedBoxesRef.current.clear();
+    if (canvasRef.current) {
+      const ctx = canvasRef.current.getContext("2d");
+      if (ctx) ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+    }
   };
 
   // Ensure webcam tracks are always released if user navigates away mid-scan
@@ -319,20 +332,32 @@ const NeuralAttendanceScanner = () => {
       }
 
       setTrackedFaces(faces);
+      latestFacesRef.current = faces;
+      lastFacesAtRef.current = performance.now();
 
-      // Count spoof attempts blocked by Dual-Layer Anti-Spoofing (Passive PAD / rPPG / Thermal)
-      const spoofCount = faces.filter((f) => {
+      // Immediately purge smoothed boxes for any track that exited the frame
+      const activeIds = new Set(faces.map((f) => f.track_id));
+      for (const id of Array.from(smoothedBoxesRef.current.keys())) {
+        if (!activeIds.has(id)) smoothedBoxesRef.current.delete(id);
+      }
+
+      // Deduplicate spoof attempts per unique track_id (so 1 spoof doesn't inflate by +1 every frame)
+      let addedSpoof = false;
+      faces.forEach((f) => {
         const liveness = f.liveness || {};
         const fusion = f.fusion || {};
         const pad = f.passive_pad || {};
-        return (
+        const isSpoof =
           fusion.veto_triggered ||
           liveness.status === "REJECTED_SPOOF_ATTACK" ||
-          pad.is_genuine === false
-        );
-      }).length;
-      if (spoofCount > 0) {
-        setSpoofsBlocked((prev) => prev + spoofCount);
+          pad.is_genuine === false;
+        if (isSpoof && f.track_id != null && !spoofedTrackIdsRef.current.has(f.track_id)) {
+          spoofedTrackIdsRef.current.add(f.track_id);
+          addedSpoof = true;
+        }
+      });
+      if (addedSpoof) {
+        setSpoofsBlocked(spoofedTrackIdsRef.current.size);
       }
 
       // Update verified student map ONLY for non-spoofed, genuine biometric identities
@@ -370,9 +395,46 @@ const NeuralAttendanceScanner = () => {
         });
         return nextMap;
       });
-
-      drawHUD(canvasRef.current, video, faces);
     };
+
+    // Dedicated 60 FPS HUD interpolation loop (decoupled from network inference latency!)
+    let hudRafId = null;
+    const renderHudLoop = () => {
+      if (cancelled) return;
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      if (video && canvas && isAuditing && !document.hidden) {
+        const ageMs = performance.now() - lastFacesAtRef.current;
+        const activeTargets = ageMs > 2400 ? [] : latestFacesRef.current;
+        if (activeTargets.length === 0) {
+          smoothedBoxesRef.current.clear();
+          const ctx = canvas.getContext("2d");
+          if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+        } else {
+          const lerpAlpha = 0.32;
+          const smoothedFaces = activeTargets.map((face) => {
+            const target = face.bbox;
+            if (!target || target.length !== 4) return face;
+            const prev = smoothedBoxesRef.current.get(face.track_id);
+            const nextBox = prev
+              ? [
+                  prev[0] + (target[0] - prev[0]) * lerpAlpha,
+                  prev[1] + (target[1] - prev[1]) * lerpAlpha,
+                  prev[2] + (target[2] - prev[2]) * lerpAlpha,
+                  prev[3] + (target[3] - prev[3]) * lerpAlpha,
+                ]
+              : [...target];
+            smoothedBoxesRef.current.set(face.track_id, nextBox);
+            return { ...face, bbox: nextBox };
+          });
+          drawHUD(canvas, video, smoothedFaces);
+        }
+      }
+      hudRafId = requestAnimationFrame(renderHudLoop);
+    };
+    if (isAuditing) {
+      hudRafId = requestAnimationFrame(renderHudLoop);
+    }
 
     // Use authenticated server proxy for Private HF Spaces; open direct WebSocket only for public/local engines
     const usePrivateProxy = Boolean(engineHealth.privateProxy) || !NEURAL_ENGINE_URL;
@@ -487,7 +549,8 @@ const NeuralAttendanceScanner = () => {
       try {
         const vw = video.videoWidth || 640;
         const vh = video.videoHeight || 480;
-        const maxDim = 720;
+        // Smaller crisp 480p JPEG in Private Proxy mode cuts network upload + decode time ~2x
+        const maxDim = usePrivateProxy ? 480 : 720;
         const scale = vw > maxDim ? maxDim / vw : 1.0;
         const sendW = Math.round(vw * scale);
         const sendH = Math.round(vh * scale);
@@ -507,7 +570,8 @@ const NeuralAttendanceScanner = () => {
           }
         }
         if (!responseData) {
-          const imageBase64 = tempCanvas.toDataURL("image/jpeg", 0.68);
+          const jpegQuality = usePrivateProxy ? 0.62 : 0.68;
+          const imageBase64 = tempCanvas.toDataURL("image/jpeg", jpegQuality);
           const frameEndpoint = usePrivateProxy
             ? "/api/faculty/neural/audit-frame"
             : `${NEURAL_ENGINE_URL}/api/v1/audit/frame`;
@@ -515,7 +579,7 @@ const NeuralAttendanceScanner = () => {
             session_id: sessionId,
             image_base64: imageBase64,
             force_detection: false,
-            use_adaptive_tiling: useAdaptiveTiling,
+            use_adaptive_tiling: usePrivateProxy ? false : useAdaptiveTiling,
             subject: selectedClass?.subject || undefined,
             branch: selectedClass?.branch || undefined,
             year: selectedClass?.year ? Number(selectedClass.year) : undefined,
@@ -543,10 +607,10 @@ const NeuralAttendanceScanner = () => {
         if (!cancelled) {
           const baseDelayMs =
             ws && ws.readyState === WebSocket.OPEN
-              ? 65
+              ? 40
               : usePrivateProxy
-              ? 220
-              : 130;
+              ? 30
+              : 80;
           const delayMs =
             consecutiveErrors > 0
               ? Math.min(4000, 500 * consecutiveErrors)
@@ -574,6 +638,11 @@ const NeuralAttendanceScanner = () => {
       cancelled = true;
       if (loopTimeoutId) clearTimeout(loopTimeoutId);
       if (animationFrameId) cancelAnimationFrame(animationFrameId);
+      if (hudRafId) cancelAnimationFrame(hudRafId);
+      if (canvasRef.current) {
+        const ctx = canvasRef.current.getContext("2d");
+        if (ctx) ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+      }
       document.removeEventListener("visibilitychange", handleVisibility);
       if (ws) {
         try {
@@ -594,8 +663,8 @@ const NeuralAttendanceScanner = () => {
     const vw = video.videoWidth || 640;
     const vh = video.videoHeight || 480;
 
-    canvas.width = vw;
-    canvas.height = vh;
+    if (canvas.width !== vw) canvas.width = vw;
+    if (canvas.height !== vh) canvas.height = vh;
     ctx.clearRect(0, 0, vw, vh);
 
     faces.forEach((face) => {

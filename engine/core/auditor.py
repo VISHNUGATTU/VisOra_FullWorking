@@ -61,14 +61,21 @@ class AuditSession:
         self.monitoring_duration_seconds = int(monitoring_duration_seconds)
         self.initial_capture_duration_seconds = 180
 
-        self.tracker = OpticalFaceTracker(max_age=30, min_hits=2)
+        self.tracker = OpticalFaceTracker(
+            max_age=10,
+            min_hits=1,
+            max_missed_detections=2,
+            max_stale_seconds=1.6,
+        )
 
         self.student_presence: Dict[str, Dict[str, Any]] = {}
         self.total_frames_processed: int = 0
         self.detection_interval: int = config.DETECTION_INTERVAL_FRAMES
+        self.last_detection_epoch: float = 0.0
         self.last_reactivation_epoch: Optional[float] = None
         self.reactivation_count: int = 0
         self.spoofs_blocked: int = 0
+        self._spoofed_track_ids = set()
 
     def update_metadata(
         self,
@@ -135,13 +142,19 @@ class AuditSession:
                         f"re-engaging Direct-ONNX neural recognition (Patent Claim 1d)."
                     )
 
-            # Determine if neural detection runs on this frame
+            # Time-adaptive detection scheduling:
+            # At 1–2 FPS (HTTP / Private Proxy), runs fresh SCRFD on every frame so faces never drift
+            # or linger after exiting frame; at 15–30 FPS (WS / CCTV), LK optical flow handles intermediate frames.
+            dt_since_det = current_epoch - self.last_detection_epoch
             is_detection_frame = bool(
                 force_detection
                 or is_reactivation_frame
                 or (self.total_frames_processed == 1)
                 or (self.total_frames_processed % self.detection_interval == 0)
+                or (dt_since_det >= 0.45)
             )
+            if is_detection_frame:
+                self.last_detection_epoch = current_epoch
 
             detections = None
             if is_detection_frame:
@@ -189,7 +202,10 @@ class AuditSession:
                 quality = face.get("quality", {})
 
                 if fusion.get("veto_triggered"):
-                    self.spoofs_blocked += 1
+                    tid = face.get("track_id")
+                    if tid is not None and tid not in self._spoofed_track_ids:
+                        self._spoofed_track_ids.add(tid)
+                        self.spoofs_blocked = len(self._spoofed_track_ids)
 
                 if ident.get("identified") and ident.get("rollno"):
                     rollno = str(ident["rollno"]).upper()
