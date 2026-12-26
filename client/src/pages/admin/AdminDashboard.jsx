@@ -149,8 +149,8 @@ const AdminDashboard = () => {
           <h2 className="mb-2 w-full text-left font-display text-lg font-bold text-[#060C1D]">
             System Users
           </h2>
-          <div className="min-h-[250px] w-full flex-1">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="h-[250px] w-full min-w-0 flex-1">
+            <ResponsiveContainer width="100%" height={250} minWidth={0} initialDimension={{ width: 320, height: 250 }}>
               <PieChart>
                 <Pie
                   isAnimationActive={false}
@@ -200,8 +200,8 @@ const AdminDashboard = () => {
           <h2 className="mb-2 flex w-full items-center gap-2 text-left font-display text-lg font-bold text-[#060C1D]">
             <FiCalendar className="text-[#0891B2]" /> Students by Year
           </h2>
-          <div className="min-h-[250px] w-full flex-1">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="h-[250px] w-full min-w-0 flex-1">
+            <ResponsiveContainer width="100%" height={250} minWidth={0} initialDimension={{ width: 320, height: 250 }}>
               <PieChart>
                 <Pie
                   isAnimationActive={false}
@@ -254,8 +254,8 @@ const AdminDashboard = () => {
           <h2 className="mb-6 flex items-center gap-2 font-display text-lg font-bold text-[#060C1D]">
             <FiCheckCircle className="text-[#2563EB]" /> Average Attendance by Branch
           </h2>
-          <div className="min-h-[300px] w-full flex-1">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="h-[300px] w-full min-w-0 flex-1">
+            <ResponsiveContainer width="100%" height={300} minWidth={0} initialDimension={{ width: 480, height: 300 }}>
               <BarChart
                 data={data.departmentData}
                 margin={{ top: 0, right: 0, left: -20, bottom: 0 }}
@@ -295,8 +295,8 @@ const AdminDashboard = () => {
           <h2 className="mb-6 font-display text-lg font-bold text-[#060C1D]">
             Staffing Ratios (Students vs. Faculty)
           </h2>
-          <div className="min-h-[300px] w-full flex-1">
-            <ResponsiveContainer width="100%" height="100%">
+          <div className="h-[300px] w-full min-w-0 flex-1">
+            <ResponsiveContainer width="100%" height={300} minWidth={0} initialDimension={{ width: 480, height: 300 }}>
               <BarChart
                 data={data.departmentData}
                 margin={{ top: 0, right: 0, left: -20, bottom: 0 }}

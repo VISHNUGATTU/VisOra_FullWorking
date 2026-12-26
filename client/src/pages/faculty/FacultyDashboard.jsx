@@ -299,8 +299,8 @@ const FacultyDashboard = () => {
               <h3 className="mb-2 w-full text-left font-display text-lg font-bold text-[#060C1D]">
                 Attendance Health
               </h3>
-              <div className="h-[280px] w-full flex-1">
-                <ResponsiveContainer width="100%" height="100%">
+              <div className="h-[280px] w-full min-w-0 flex-1">
+                <ResponsiveContainer width="100%" height={280} minWidth={0} initialDimension={{ width: 360, height: 280 }}>
                   <PieChart>
                     <Pie
                       data={chartData}

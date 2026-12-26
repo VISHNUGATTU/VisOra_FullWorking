@@ -154,8 +154,8 @@ const FacultyManagement = () => {
               Faculty per Department
             </h2>
 
-            <div className="min-h-[220px] w-full flex-1">
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="h-[220px] w-full min-w-0 flex-1">
+              <ResponsiveContainer width="100%" height={220} minWidth={0} initialDimension={{ width: 420, height: 220 }}>
                 <BarChart
                   data={dashboardData.departmentData}
                   margin={{ top: 0, right: 0, left: -20, bottom: 0 }}

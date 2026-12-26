@@ -228,8 +228,8 @@ const StudentManagement = () => {
             <h2 className="mb-6 font-display text-lg font-bold text-[#060C1D]">
               Attendance Overview by Department
             </h2>
-            <div className="min-h-[260px] w-full flex-1">
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="h-[260px] w-full min-w-0 flex-1">
+              <ResponsiveContainer width="100%" height={260} minWidth={0} initialDimension={{ width: 480, height: 260 }}>
                 <BarChart
                   data={dashboardData.departmentData}
                   margin={{ top: 0, right: 0, left: -20, bottom: 0 }}
